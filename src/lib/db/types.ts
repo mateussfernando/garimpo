@@ -32,6 +32,13 @@ export type OfferExtra = {
   brand?: string;
   rating?: number;
   ratingCount?: number;
+  /**
+   * O preço que o post anunciou, quando a loja mostrou outro na primeira conferência (28/11): quase sempre o preço com
+   * cupom, no Pix (KaBuM: "R$ 1.020 com o cupom SAVINHO15" contra R$ 1.199,99 no Pix sem cupom). Em centavos.
+   */
+  anunciadoCents?: number;
+  /** A forma de pagamento desse preço, pelo post (`price_basis`). */
+  anunciadoBase?: string;
 };
 
 /** Detalhe de um acontecimento da faixa "Ao vivo". */

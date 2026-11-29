@@ -174,19 +174,35 @@ export function storeByName(name: string): Store | null {
 const LINK_NA_PAGINA: { host: string; link: RegExp }[] = [
   { host: "ofertas.canaltech.com.br", link: /https:\/\/canalte\.ch\/op2\/[A-Za-z0-9]+/ },
   { host: "boletando.com", link: /https:\/\/boletando\.com\/ir\/\d+\/?/ },
+  // Achado de 28/11: 577 ofertas do Promobit na semana da Black Friday paravam em promobit.com.br e viravam "loja fora
+  // da lista (suspeito)". A página /Redirect/to/<id> traz a loja no script (l = '<url>'); a página da oferta
+  // (/oferta/<slug>) traz o /Redirect/to/<id>. O robots.txt do Promobit só barra /CommentRedirect e /oferta/check.
+  { host: "promobit.com.br", link: /(?<=\bl = ')https?:\/\/[^'\s]+|(?:https:\/\/www\.promobit\.com\.br)?\/Redirect\/to\/\d+\/?/ },
 ];
 
 /** O link para a loja dentro da página de um site de promoção conhecido; null se não for um deles ou não achar. */
 export function linkDaLojaNaPagina(url: string, html: string): string | null {
   const host = hostOf(url);
   const site = LINK_NA_PAGINA.find((s) => s.host === host);
-  return site ? (html.match(site.link)?.[0] ?? null) : null;
+  const achado = site ? html.match(site.link)?.[0] : null;
+  // Link relativo ("/Redirect/to/123") vira endereço completo, a partir da página onde estava.
+  return achado ? new URL(achado, url).toString() : null;
 }
 
 /** Encurtador, rede de afiliados ou site de promoção: o link é seguido até a loja, não é uma loja. */
 export function isLinkDeOutroSite(url: string): boolean {
   const host = hostOf(url);
   return isShortener(url) || (host != null && LINK_NA_PAGINA.some((s) => s.host === host));
+}
+
+/**
+ * Link de lista do afiliado: a vitrine do grupo no Mercado Livre (mercadolivre.com.br/social/<afiliado>), não a página
+ * do produto. O robots.txt do Mercado Livre barra /social/, então o preço do post não tem como ser conferido (28/11).
+ */
+export function ehListaDeAfiliado(url: string): boolean {
+  const host = hostOf(url);
+  if (!host) return false;
+  return /(^|\.)mercadoli[bv]re\.com(\.br)?$/.test(host) && /^\/social\//.test(new URL(url).pathname);
 }
 
 export function isShortener(url: string): boolean {

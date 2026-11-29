@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STORES, decodeTrackingUrl, isLinkDeOutroSite, linkDaLojaNaPagina, productIdFor } from "./stores";
+import { STORES, decodeTrackingUrl, ehListaDeAfiliado, isLinkDeOutroSite, linkDaLojaNaPagina, productIdFor } from "./stores";
 
 const id = (slug: string, url: string) => productIdFor(STORES.find((s) => s.slug === slug)!, url);
 
@@ -47,6 +47,25 @@ describe("links de outros sites (encurtadores, afiliados e sites de promoção)"
     expect(linkDaLojaNaPagina("https://ofertas.canaltech.com.br/smart-tv-semp-32/", html)).toBe("https://canalte.ch/op2/6cez");
     expect(linkDaLojaNaPagina("https://ofertas.canaltech.com.br/smart-tv-semp-32/", "<p>sem link</p>")).toBeNull();
     expect(linkDaLojaNaPagina("https://exemplo.com/", html)).toBeNull();
+  });
+
+  it("link de lista do afiliado no Mercado Livre (28/11)", () => {
+    expect(ehListaDeAfiliado("https://www.mercadolivre.com.br/social/leonardoreges7?matt_word=x&forceInApp=true")).toBe(true);
+    expect(ehListaDeAfiliado("https://www.mercadolivre.com.br/p/MLB36772633")).toBe(false);
+    expect(ehListaDeAfiliado("https://produto.mercadolivre.com.br/MLB-123-x")).toBe(false);
+    expect(ehListaDeAfiliado("https://www.amazon.com.br/social/x")).toBe(false);
+  });
+
+  it("Promobit: a loja no script do /Redirect/to e o /Redirect/to na página da oferta (28/11)", () => {
+    const redirect =
+      "function a(){ var _ = 3, s = Math.random(), l = 'https://www.magazineluiza.com.br/fralda-pampers/divulgador/oferta/224533100/pb/ofer/?promoter_id=50441&partner_id=3440'; __ = '';";
+    expect(linkDaLojaNaPagina("https://www.promobit.com.br/Redirect/to/3275588/", redirect)).toBe(
+      "https://www.magazineluiza.com.br/fralda-pampers/divulgador/oferta/224533100/pb/ofer/?promoter_id=50441&partner_id=3440",
+    );
+    const oferta = '<a href="https://www.promobit.com.br/Redirect/to/3275588/" rel="nofollow">Ir para a loja</a>';
+    expect(linkDaLojaNaPagina("https://www.promobit.com.br/oferta/impressora-3d-bambu-lab-a1/", oferta)).toBe("https://www.promobit.com.br/Redirect/to/3275588/");
+    expect(linkDaLojaNaPagina("https://www.promobit.com.br/oferta/x-123/", '<a href="/Redirect/to/3275588/">Ir</a>')).toBe("https://www.promobit.com.br/Redirect/to/3275588/");
+    expect(isLinkDeOutroSite("https://www.promobit.com.br/Redirect/to/3275588/")).toBe(true);
   });
 
   it("encurtadores e sites de promoção não são lojas", () => {

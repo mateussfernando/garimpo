@@ -10,16 +10,17 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { categoryName } from "@/config/categories";
-import { STORES } from "@/config/stores";
+import { STORES, ehListaDeAfiliado } from "@/config/stores";
 import { AGY_PARALLEL, AI_PARALLEL } from "@/config/pricing";
 import { AI_AUTO_STOP_PCT } from "@/lib/ai-usage";
 import { prisma } from "@/lib/db/prisma";
-import { NA_VITRINE, asJson } from "@/lib/db/types";
+import { NA_VITRINE, asJson, type OfferExtra } from "@/lib/db/types";
 import { notaDePartes, type Partes } from "@/lib/nota-algoritmo";
 import { DIA, HORA, atras } from "@/lib/tempo";
 import { normalize } from "@/lib/money";
 import { median, mercadoDe } from "../match/alvos";
 import { notify } from "../pipeline";
+import { LISTA_AFILIADO } from "../verify/verify";
 import { aiPaused, guardedCall } from "./budget";
 import { activeProviders, claudeBraked, claudeFiveHourPct } from "./index";
 import { AiBudgetError, type AiProvider } from "./types";
@@ -41,7 +42,7 @@ export const AnalysisSchema = z.object({
   ),
 });
 
-const SYSTEM = [
+export const SYSTEM = [
   "Você é o analista de compras do Garimpo, um app pessoal de ofertas do 11.11 e da Black Friday no Brasil. O usuário compra no cartão parcelado.",
   "Para cada oferta, diga se está muito boa mesmo: veredito (excelente, boa, ok, fraca, evitar) e uma nota de 0 a 100 de quanto vale comprar agora.",
   "Use primeiro os números dados (preço no cartão, histórico, mediana da faixa, preço-alvo, preço 'de', frete, juros, cupom, se foi conferido na loja).",
@@ -49,6 +50,12 @@ const SYSTEM = [
   "Sem preço, o veredito é 'ok' com confiança baixa, e o resumo diz para conferir o preço na loja.",
   "Não invente histórico, loja, prazo nem especificação. O preço 'de' pode estar inflado: não é prova de desconto.",
   "Com juros, preço não conferido na loja ou esgotado, seja mais cauteloso. Produto de marca desconhecida em marketplace pede cautela.",
+  // Regras de 28/11, do que deu errado na semana da Black Friday (docs/aprendizado-black-friday.md).
+  "Preço muito abaixo do que o produto costuma custar (mais de 60% abaixo) e não conferido na loja é relâmpago que já pode ter acabado, erro de anúncio ou isca: veredito no máximo 'ok', confiança baixa, e o resumo manda conferir agora (ex.: vodka de marca a R$ 5). Nunca dê 'excelente' a um preço não conferido que só a sua estimativa sustenta.",
+  "linkDeLista verdadeiro: o link do post abre a lista do grupo, não o produto, e o preço não tem como ser conferido. Confiança no máximo média.",
+  "precoAnunciadoNoPostCents: o post anunciou esse preço, quase sempre com cupom no Pix, e a loja mostra os outros preços sem o cupom. Com cupom e até 35% abaixo do Pix da loja, julgue pelo preço anunciado e diga 'com o cupom'. Sem cupom ou mais longe que isso, o preço do post não vale mais: julgue pelo da loja.",
+  "loja 'desconhecida' quer dizer que o app ainda não identificou a loja, não que ela é suspeita.",
+  "Esgotado: veredito 'fraca', e o resumo diz que esgotou. 'evitar' é para preço inflado, golpe ou loja duvidosa.",
   "Seja breve. resumo: uma frase de no máximo 90 caracteres (ex.: 'Menor preço que vimos; 20% abaixo do normal para OLED 55\"'). pros e contras: até 2 cada, com até 45 caracteres.",
   "Português do Brasil. Devolva uma análise para cada id recebido.",
 ].join(" ");
@@ -58,14 +65,14 @@ type Candidate = { m: Metrics; hash: string; key: string; createdAt: Date; verif
 
 const pct = (a: number | null, b: number | null) => (a && b ? Math.round(((a - b) / b) * 1000) / 10 : null);
 
-/** Todas as ofertas de produto das últimas 48 h, com as métricas que a IA recebe. */
-async function candidates(): Promise<Candidate[]> {
+/** Todas as ofertas de produto das últimas 48 h, com as métricas que a IA recebe. Com `ids`, só essas (estudos e testes). */
+export async function candidates(ids?: number[]): Promise<Candidate[]> {
   const found = await prisma.offer.findMany({
-    where: { kind: "produto", dismissed: false, ...NA_VITRINE, createdAt: { gte: atras(48 * HORA) } },
+    where: ids ? { id: { in: ids } } : { kind: "produto", dismissed: false, ...NA_VITRINE, createdAt: { gte: atras(48 * HORA) } },
     select: {
       id: true, title: true, category: true, store: true, priceCardCents: true, installments: true, interest: true, cashCents: true,
       listPriceCents: true, freeShipping: true, coupon: true, verifyStatus: true, available: true, productId: true, alvoId: true,
-      bandKey: true, nota: true, notaParts: true, createdAt: true, verifiedAt: true,
+      bandKey: true, nota: true, notaParts: true, createdAt: true, verifiedAt: true, url: true, verifyNote: true, extra: true,
     },
     orderBy: { createdAt: "desc" },
     take: 3000,
@@ -114,8 +121,15 @@ async function candidates(): Promise<Candidate[]> {
       diferencaVsMedianaFaixaPct: pct(o.priceCardCents, ref?.medianCents ?? null),
       historico30d: h.length ? { pontos: h.length, minimoCents: Math.min(...h), medianaCents: med } : null,
     };
+    // Fora do hash (28/11): o link de lista do Mercado Livre e o preço que o post anunciou. Entram no que a IA recebe,
+    // mas não refazem as análises que já existem (seriam milhares de uma vez); valem nas próximas.
+    const extra = asJson<OfferExtra | null>(o.extra);
+    const contexto = {
+      ...(o.verifyNote === LISTA_AFILIADO || (o.url && ehListaDeAfiliado(o.url)) ? { linkDeLista: true } : {}),
+      ...(extra?.anunciadoCents != null ? { precoAnunciadoNoPostCents: extra.anunciadoCents } : {}),
+    };
     return {
-      m: { id: o.id, ...core },
+      m: { id: o.id, ...core, ...contexto },
       hash: createHash("sha1").update(JSON.stringify(core)).digest("hex").slice(0, 16),
       // Mesmo produto em vários grupos: mesmo título (sem acento e pontuação) e mesmo preço.
       key: `${normalize(o.title).replace(/[^a-z0-9]+/g, "")}|${o.priceCardCents ?? "?"}`,

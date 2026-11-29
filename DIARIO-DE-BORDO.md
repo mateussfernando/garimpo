@@ -60,6 +60,8 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 ## Perguntas em aberto
 
+- [ ] **API do Mercado Livre** (pedido do usuário, 29/11): ele cria a aplicação em developers.mercadolivre.com.br e o app busca o produto do link de lista (1 em 3 ofertas da Black Friday) e confere preço e estoque pela API. Depois, se der, APIs de outras lojas (Shopee e AliExpress de afiliados, Magalu, Amazon). Detalhes em `docs/aprendizado-black-friday.md`, seção 6.
+- [ ] Nota: oferta sem conferência perde valor com a idade? Peso para o grupo de promoção? (sugestões em `docs/aprendizado-black-friday.md`, seções 3 e 5)
 - [ ] O usuário tem um segundo número para a Escuta?
 - [ ] Qual é o orçamento total de compras do dia 11? O design usa R$ 2.500 só como exemplo.
 - [x] ~~`AI_MAX_CHAMADAS_DIA=300` é um palpite.~~ Saiu em 11/11: sem teto, com botão Pausar.
@@ -70,6 +72,25 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 - Design (canvas clicável): https://claude.ai/artifact/KpCmQB2sKdW9GvHR9Z7MD2
 
 ## Registro (mais recente primeiro)
+
+### 29/11/2026, 01:30 · Aprendizado da Black Friday: conferência, Promobit e regras novas da IA
+
+- **Estudo:** `docs/aprendizado-black-friday.md`, com as 29.511 ofertas de produto de 21/11 a 28/11. É o preço do post contra o da loja, por fonte, mais os casos que deram errado (Smirnoff a R$ 5, cupons do KaBuM).
+- **Feito:**
+  - **Leitura genérica:** só marca como conferida quando a página mostrou um preço. Antes, 4.780 ofertas viravam "verificadas" com o preço do próprio post, e esse preço entrava no histórico.
+  - **Link de lista do afiliado no Mercado Livre** (`/social/`, 9.864 ofertas): ganhou um motivo próprio (`LISTA_AFILIADO`, `ehListaDeAfiliado`) e vai para a IA como `linkDeLista`.
+  - **Preço anunciado no post** (quase sempre com cupom no Pix): fica em `offers.extra.anunciadoCents` quando a loja está mais cara, e vai para a IA como `precoAnunciadoNoPostCents`.
+  - **Promobit:** o link `/Redirect/to/<id>` agora é seguido até a loja (`LINK_NA_PAGINA`). Antes eram 577 ofertas por semana como "suspeito".
+  - **IA:** 6 regras novas no prompt, sobre preço irreal sem conferência, lista do ML, cupom, "loja desconhecida" e esgotado. As entradas novas ficam fora do hash, então as análises antigas não são refeitas de uma vez.
+- **Testado:**
+  - 258 testes, `tsc` e `eslint`.
+  - O prompt novo rodou em 16 casos reais com o Haiku. A Smirnoff caiu de "excelente 96" para "fraca 15", a RTX 5070 Ti com cupom subiu de "fraca 35" para "boa 70", e o "evitar" por "loja desconhecida" virou "ok". A tabela está no doc.
+- **Decisões:** nenhum peso para o grupo na nota por enquanto. Sem cupom, os grupos acertam de 88% a 100%; a diferença vinha do cupom e da lista do ML. Pendente: a validade das ofertas sem conferência e o preço com cupom no card.
+- **Pendente:** a API do Mercado Livre e as de outras lojas (está em Perguntas em aberto).
+- **Como testar:**
+  - Uma oferta nova da Shopee fica "não conferida: a página não mostrou o preço".
+  - Uma oferta nova do Promobit chega à loja.
+  - Uma oferta do KaBuM com cupom mostra, na análise, "com o cupom, R$ …".
 
 ### 28/11/2026, 23:55 · Vercel pausada: o app volta para este PC, com o banco local
 

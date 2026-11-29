@@ -1,4 +1,4 @@
-import { STORES, cleanUrl, decodeTrackingUrl, isShortener, linkDaLojaNaPagina, productIdFor, storeForUrl } from "@/config/stores";
+import { STORES, cleanUrl, decodeTrackingUrl, ehListaDeAfiliado, isShortener, linkDaLojaNaPagina, productIdFor, storeForUrl } from "@/config/stores";
 import type { Offer } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { jsonOrNull, type OfferExtra } from "@/lib/db/types";
@@ -34,6 +34,8 @@ type Verified = {
   available: boolean | null;
   coupon: string | null;
   extra: OfferExtra | null;
+  /** A página mostrou um preço (JSON-LD ou parcelas no texto). Sem isso, o preço é o do post e nada foi conferido. */
+  achouPreco: boolean;
 };
 
 /** Caminho genérico, para loja sem leitor próprio: JSON-LD, metatags e o texto da página. */
@@ -58,13 +60,16 @@ export function readGeneric(html: string, o: Pick<Offer, "priceCardCents" | "ins
   let installments = o.installments;
   let installmentCents = o.installmentCents;
   let interest = o.interest;
+  let achouPreco = false;
   if (fromPage.installments && fromPage.installmentCents && plausibleCardPrice(fromPage.priceCardCents, ldPrice ?? o.priceCardCents)) {
     installments = fromPage.installments;
     installmentCents = fromPage.installmentCents;
     interest = fromPage.interest;
     priceCard = fromPage.priceCardCents;
+    achouPreco = true;
   } else if (ldPrice && plausibleCardPrice(ldPrice, o.priceCardCents ?? ldPrice)) {
     priceCard = ldPrice;
+    achouPreco = true;
   }
   const avail = ld?.availability ?? "";
   return {
@@ -82,6 +87,7 @@ export function readGeneric(html: string, o: Pick<Offer, "priceCardCents" | "ins
     available: /OutOfStock|SoldOut|Discontinued/i.test(avail) ? false : /InStock/i.test(avail) ? true : null,
     coupon: null,
     extra: null,
+    achouPreco,
   };
 }
 
@@ -96,6 +102,12 @@ export function amazonImage(html: string): string | null {
 }
 
 export const NOT_PRODUCT = "o link não abre a página de um produto (promoção, busca, live ou erro da loja)";
+/**
+ * Link de lista do afiliado no Mercado Livre (mercadolivre.com.br/social/<afiliado>): abre a vitrine do grupo, não o
+ * produto, e o robots.txt do Mercado Livre barra /social/. Na semana da Black Friday foram 9.864 ofertas assim (1 em 3);
+ * o preço delas não tem como ser conferido, e as relâmpago (a Smirnoff a R$ 5, 27/11) acabam em minutos.
+ */
+export const LISTA_AFILIADO = "link de lista do afiliado (Mercado Livre): não abre o produto, o preço do post não foi conferido";
 
 async function markNotVerified(o: Offer, note: string) {
   await prisma.offer.update({ where: { id: o.id }, data: { verifyStatus: "nao_verificado", verifyNote: note, verifiedAt: new Date() } });
@@ -180,6 +192,10 @@ async function verifyInner(o: Offer) {
     // promoção da Amazon ou a home davam um product_id único para ofertas sem nada a ver, e o preço lido dali
     // ia para o card como "conferido". Esses links nem são abertos: o preço continua o do post.
     const pid = productIdFor(store, finalUrl);
+    if (!pid && ehListaDeAfiliado(finalUrl)) {
+      await prisma.offer.update({ where: { id: o.id }, data: { url: finalUrl, store: store.slug } });
+      return markNotVerified(o, LISTA_AFILIADO);
+    }
     if (!pid) {
       await prisma.offer.update({ where: { id: o.id }, data: { url: finalUrl, store: store.slug } });
       return markNotVerified(o, NOT_PRODUCT);
@@ -207,8 +223,16 @@ async function verifyInner(o: Offer) {
           available: exact.available,
           coupon: exact.coupon,
           extra: exact.extra,
+          achouPreco: exact.cardCents != null,
         }
       : readGeneric(page.body, o);
+    // A página não mostrou preço (loja que monta a página em JavaScript, como Shopee e Mercado Livre): o preço continua
+    // o do post e a oferta fica "não conferida". Antes ela virava "verificada" com o preço do próprio post (28/11: 4.780
+    // ofertas na semana) e esse preço entrava no histórico como se fosse da loja.
+    if (!v.achouPreco) {
+      noteRobots(store.slug, true);
+      return markNotVerified(o, "a página não mostrou o preço");
+    }
 
     const prod = await prisma.product.upsert({
       where: { store_storeProductId: { store: store.slug, storeProductId: pid } },
@@ -229,6 +253,17 @@ async function verifyInner(o: Offer) {
       origin: "loja",
     } });
 
+    // O preço que o post anunciou (muitas vezes com cupom, no Pix) fica guardado quando a loja mostra outro: a
+    // conferência troca o preço principal pelo da página, e sem isto o "R$ 1.020 com o cupom" sumia do card e da IA.
+    const antes = (o.extra ?? null) as OfferExtra | null;
+    const anunciado: OfferExtra =
+      antes?.anunciadoCents != null
+        ? { anunciadoCents: antes.anunciadoCents, anunciadoBase: antes.anunciadoBase }
+        : // Só quando a loja está mais cara que o post: mais barata é só notícia boa, o preço da loja já basta.
+          !o.verifiedAt && o.priceCardCents && v.priceCard && v.priceCard > o.priceCardCents * 1.03
+          ? { anunciadoCents: o.priceCardCents, ...(o.priceBasis ? { anunciadoBase: o.priceBasis } : {}) }
+          : {};
+    const extra: OfferExtra = { ...(v.extra ?? antes ?? {}), ...anunciado };
     await prisma.offer.update({
       where: { id: o.id },
       data: {
@@ -248,7 +283,7 @@ async function verifyInner(o: Offer) {
         shippingCents: v.shippingCents,
         available: v.available,
         coupon: v.coupon ?? o.coupon,
-        extra: jsonOrNull(v.extra ?? o.extra),
+        extra: jsonOrNull(Object.keys(extra).length ? extra : null),
         verifyStatus: v.priceCard ? "verificado" : "nao_verificado",
         verifyNote: v.priceCard ? (exact ? null : "leitura genérica da página") : "a página não mostrou o preço",
         verifiedAt: new Date(),

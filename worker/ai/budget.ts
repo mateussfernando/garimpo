@@ -6,7 +6,8 @@ import { AI_LIMITS_KEY, AI_STATE_KEY, type AiState } from "@/lib/ai-usage";
 import { prisma } from "@/lib/db/prisma";
 import { getSetting, setSetting } from "@/lib/settings";
 import { notify } from "../pipeline";
-import { AiBudgetError, type AiProvider, type AiRequest, type AiResult } from "./types";
+import { marcarSemCota } from "./cota";
+import { AiBudgetError, AiSemCota, type AiProvider, type AiRequest, type AiResult } from "./types";
 
 export async function aiPaused(): Promise<boolean> {
   return (await getSetting<AiState>(AI_STATE_KEY))?.value.paused === true;
@@ -31,6 +32,10 @@ export async function guardedCall<T>(provider: AiProvider, req: AiRequest<T>): P
     return res;
   } catch (err) {
     await prisma.aiUsage.create({ data: { provider: provider.name, model: provider.model, purpose: req.purpose, ok: false } });
+    // Cota esgotada: o provedor sai da escolha até ela voltar (worker/ai/cota.ts); o outro segue sozinho.
+    if (err instanceof AiSemCota && marcarSemCota(provider.name, err.ate)) {
+      console.warn(`[ia] ${provider.name} sem cota até ${new Date(err.ate).toLocaleString("pt-BR")}: fica de fora até lá.`);
+    }
     throw err;
   }
 }

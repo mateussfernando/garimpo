@@ -43,7 +43,8 @@ function iniciarBatimento() {
       .upsert({
         where: { id },
         create: { id, beatAt: new Date(), startedAt, roles: roles.join(",") },
-        update: { beatAt: new Date(), roles: roles.join(",") },
+        // startedAt também no update: sem ele, a linha guardava a hora da primeira vez que o worker ligou, para sempre.
+        update: { beatAt: new Date(), startedAt, roles: roles.join(",") },
       })
       .catch((e) => console.error("[worker] sinal de vida não gravado:", e instanceof Error ? e.message : e));
   void bater();

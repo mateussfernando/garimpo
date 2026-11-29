@@ -4,7 +4,8 @@ import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { AGY_MODEL } from "@/config/pricing";
-import { AiRefusal, jsonSchemaOf, type AiProvider } from "../types";
+import { ehSemCota, fimDaCota } from "../cota";
+import { AiRefusal, AiSemCota, jsonSchemaOf, type AiProvider } from "../types";
 
 // Antigravity CLI (`agy -p`), pela conta do usuário no Antigravity. Testado com a 1.5.11 em 18/11.
 //
@@ -94,7 +95,11 @@ export const agy: AiProvider = {
     const res = all.find((e) => e.event === "result")?.result;
     forget(res?.conversation_id ?? all.find((e) => e.event === "init")?.init?.conversation_id ?? null);
     if (!res) throw new Error(`agy saiu com código ${code} sem resultado: ${(err || out).trim().slice(0, 240)}`);
-    if (res.status !== "SUCCESS") throw new Error(`agy devolveu erro: ${String(res.error ?? res.response ?? "").slice(0, 200)}`);
+    if (res.status !== "SUCCESS") {
+      const msg = String(res.error ?? res.response ?? "");
+      if (ehSemCota(msg)) throw new AiSemCota(`agy sem cota: ${msg.slice(0, 200)}`, fimDaCota(msg, Date.now()));
+      throw new Error(`agy devolveu erro: ${msg.slice(0, 200)}`);
+    }
     let payload: unknown = res.structured_output;
     if (payload == null) {
       const txt = String(res.response ?? "").trim().replace(/^```(?:json)?\s*|\s*```$/g, "");

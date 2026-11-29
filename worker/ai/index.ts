@@ -1,5 +1,6 @@
 import { AI_AUTO_STOP_PCT, AI_LIMITS_KEY, aiProviderName, getAiChoice, type AiLimitsValue } from "@/lib/ai-usage";
 import { getSetting } from "@/lib/settings";
+import { temCota } from "./cota";
 import { agy } from "./providers/agy";
 import { anthropicApi } from "./providers/anthropic-api";
 import { claudeCli } from "./providers/claude-cli";
@@ -15,12 +16,15 @@ export function claudeSide(): AiProvider {
   throw new Error(`AI_PROVIDER desconhecido: ${name} (use claude-cli, anthropic-api, ollama ou agy)`);
 }
 
-/** Os provedores ligados pela escolha da tela: só o Claude, só o agy ou os dois. */
+/**
+ * Os provedores ligados pela escolha da tela: só o Claude, só o agy ou os dois. Quem está sem cota fica de fora até
+ * ela voltar (worker/ai/cota.ts); se todos estiverem sem cota, a escolha vale como está (e o erro aparece no log).
+ */
 export async function activeProviders(): Promise<AiProvider[]> {
   const choice = await getAiChoice();
-  if (choice === "agy") return [agy];
-  if (choice === "ambos") return [claudeSide(), agy];
-  return [claudeSide()];
+  const list = choice === "agy" ? [agy] : choice === "ambos" ? [claudeSide(), agy] : [claudeSide()];
+  const comCota = list.filter((p) => temCota(p.name));
+  return comCota.length ? comCota : list;
 }
 
 /** % da janela de 5 h da assinatura do Claude (só o claude-cli informa). */

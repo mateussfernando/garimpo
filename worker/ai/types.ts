@@ -43,3 +43,12 @@ export function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
 export class AiRefusal extends Error {}
 /** A IA está pausada pelo usuário (botão no cabeçalho). */
 export class AiBudgetError extends Error {}
+/** O provedor acabou a cota da conta (ex.: "Individual quota reached" do agy); `ate` = quando ela volta (ms). */
+export class AiSemCota extends Error {
+  constructor(
+    message: string,
+    readonly ate: number,
+  ) {
+    super(message);
+  }
+}

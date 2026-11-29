@@ -70,6 +70,30 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 ## Registro (mais recente primeiro)
 
+### 28/11/2026, 23:30 · Reclassificação em lote e agy fora quando acaba a cota
+
+- **Reclassificação em lote (`worker/pipeline.ts`):** `rematchOffers` e `rematchPessoal` faziam várias idas e voltas por oferta, o que no Supabase (~70 ms cada) dava horas para as 33 mil ofertas de 7 dias. Agora tudo é calculado na memória e só o que mudou é gravado, em blocos de 500, com um comando por bloco (`jsonb_to_recordset`):
+  - ofertas (título, loja, Alvo, faixa, tipo, categoria);
+  - linhas de `oferta_alvo` (insert … on conflict);
+  - cupons: `gravarCupons`, com as linhas da mesma chave juntadas antes por `juntarCupons` (`worker/lote.ts`), na mesma regra do on conflict de antes;
+  - notas: `scoreMany`, com quatro leituras por bloco e só as notas que mudaram gravadas.
+- **Mesma conta nos dois caminhos:** a nota de uma oferta saiu para `notasDaOferta` (`worker/score/nota-oferta.ts`, sem banco). `scoreOffer` (uma oferta, com evento de Alvo atingido) e `scoreMany` (muitas, sem aviso) usam a mesma função. `rescoreBand` e `afterPriceChange` passaram a usar o `scoreMany`.
+- **IA, fila:** a fila de 298 ofertas e o radar velho eram do worker parado. O radar foi refeito às 22:37, logo depois de o worker voltar. O problema real era o **agy, sem cota desde 27/11 às 18:46**: ele responde "Individual quota reached … Resets in 137h48m31s" (volta perto de 04/12), e o worker seguia chamando ele a cada rodada, com 181 análises e 42 categorias perdidas. Agora o agy devolve `AiSemCota` e `guardedCall` o marca como sem cota até a hora do "Resets in" (`worker/ai/cota.ts`, só na memória). Ele sai de `activeProviders`/`pickProvider` e o Claude segue sozinho. Se todos estiverem sem cota, a escolha vale como está.
+- **Sinal de vida:** `worker_state.started_at` agora é regravado a cada batida. Antes ficava com a hora da primeira vez que o worker ligou.
+- **Atenção:** o worker roda com `tsx watch`, então ele pega o código novo a cada arquivo salvo.
+- **Testado:**
+  - 256 testes (novos: `worker/lote.test.ts` e `worker/ai/cota.test.ts`), `tsc` e `eslint`.
+  - Equivalência no banco **local** (cópia de 27/11), rodando o `rematchOffers` antigo e depois o novo: 18.778 ofertas e 8.033 linhas de `oferta_alvo` iguais, e 165 s → 37 s. Nos cupons, só o título de 54 cupons compartilhados mudou: o título é o do último post processado, e essa ordem nunca foi fixa. Agora o rematch lê do mais antigo para o mais novo, e o título fica sendo o do post mais recente.
+  - No Supabase, `rematchPessoal(6)` levou 27 s, com 2.398 linhas acertadas: a conta id 6 nunca tinha sido reclassificada por inteiro.
+  - O agy foi chamado uma vez à mão e respondeu cota esgotada.
+- **Pendente:**
+  - `pnpm db:backup` com `pg_dump` 17.
+  - Juntar os 4 LISTEN do worker.
+  - EAUTHTIMEOUT do pooler.
+  - 11 índices de chave estrangeira.
+  - Arquivos fora do git.
+- **Como testar:** editar um Alvo na tela Alvos. No log do worker, "[alvos] Alvos de … mudaram" aparece em segundos, não em minutos. No log, "[ia] agy sem cota até …" aparece uma vez, e depois as rodadas seguem só com o Claude.
+
 ### 28/11/2026, 22:45 · Login com o Google: conta admin com e-mail verificado
 
 - **Causa do `account_not_linked`:** no better-auth 1.7, `accountLinking.requireLocalEmailVerified` vem ligado por padrão (`node_modules/better-auth/dist/oauth2/link-account.mjs`). O Google só se liga a uma conta de e-mail e senha já existente se ela estiver com `email_verified`, e a conta "admin" (id 5, o e-mail principal do usuário) estava com `false`. A regra fica ligada: ela impede que alguém cadastre o e-mail de outra pessoa com senha e depois herde o login com o Google dela.

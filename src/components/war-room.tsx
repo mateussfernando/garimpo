@@ -8,7 +8,7 @@ import { precoDe } from "@/lib/preco";
 import { registrarClique } from "./gabarito";
 import { Logo } from "./logo";
 import { usePreco } from "./preco";
-import { Badge, Kbd, brl, useLive, useStatus } from "./shell";
+import { Badge, Kbd, brl, useLive, useSelo, useStatus } from "./shell";
 
 type Action = "comprar" | "vigiar" | "soneca" | "descartar";
 const LABEL: Record<Action, string> = { comprar: "Comprar", vigiar: "Vigiando", soneca: "Soneca 1 h", descartar: "Descartada" };
@@ -42,6 +42,7 @@ export function WarRoom() {
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { status, live } = useStatus();
+  const selo = useSelo(live);
   const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
@@ -138,9 +139,9 @@ export function WarRoom() {
             <Logo size={24} />
           </Link>
           <h1 className="text-lg font-semibold tracking-tight">War Room</h1>
-          <span className="flex items-center gap-2 text-[13px] text-muted">
-            <span className={`h-2 w-2 rounded-full ${live ? "bg-good-dot" : "bg-pause"}`} />
-            {live ? "Ao vivo" : "Reconectando"}
+          <span className="flex items-center gap-2 text-[13px] text-muted" title={selo.title}>
+            <span className={`h-2 w-2 rounded-full ${selo.ponto}`} />
+            <span className={selo.cor}>{selo.texto}</span>
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-8 gap-y-2">

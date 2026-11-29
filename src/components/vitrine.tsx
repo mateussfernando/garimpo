@@ -15,7 +15,7 @@ import { FiltersBar, useSmartFilters } from "./filtros";
 import { OfferCard } from "./offer-card";
 import { PainelFoco } from "./painel-foco";
 import { RadarPanel } from "./ia";
-import { AppHeader, Kbd, ago, brl, useLive, useNow } from "./shell";
+import { AppHeader, Kbd, ago, brl, useLive, useNow, useSelo } from "./shell";
 import { useAlertSound } from "./use-alert";
 
 type Flash = Record<number, "down" | "up">;
@@ -100,6 +100,7 @@ export function Vitrine() {
     }
   }, [pref]);
   const live = useLive(load);
+  const selo = useSelo(live);
 
   const patch = useCallback(
     async (id: number, body: PatchBody) => {
@@ -182,8 +183,11 @@ export function Vitrine() {
               <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">Vitrine</h1>
               {lastOfferAt && (
                 <span className="flex items-center gap-1.5">
-                  <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-good-dot" : "bg-pause"}`} aria-hidden="true" />
-                  {live ? "Ao vivo" : "Reconectando"} · última oferta {ago(lastOfferAt, now)}
+                  <span className={`h-1.5 w-1.5 rounded-full ${selo.ponto}`} aria-hidden="true" />
+                  <span className={selo.cor} title={selo.title}>
+                    {selo.texto}
+                  </span>{" "}
+                  · última oferta {ago(lastOfferAt, now)}
                 </span>
               )}
             </div>

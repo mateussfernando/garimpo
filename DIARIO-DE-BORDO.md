@@ -70,6 +70,17 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 ## Registro (mais recente primeiro)
 
+### 28/11/2026 · "Ao vivo" só com o worker de pé
+
+- **Problema (visto pelo usuário):** na Vercel o selo dizia "Ao vivo" com o worker desligado. O selo só media a conexão do navegador com o site (SSE; o visitante sempre "ao vivo"), e o site não tinha como saber do worker: a tabela `worker_state` existia vazia.
+- **Feito:**
+  - O worker grava um sinal de vida em `worker_state` a cada 20 s (`iniciarBatimento` em `worker/index.ts`; id = `MACHINE_NAME`, sem migração).
+  - `GET /api/worker` (`src/app/api/worker/route.ts`, aberto ao visitante em `src/proxy.ts`): uma consulta só, devolve `{ on, beatAt }`; `on` = último sinal há menos de 90 s (`src/lib/worker-beat.ts`, com teste).
+  - Selo com 3 estados (`useSelo` em `src/components/shell.tsx`): "Ao vivo" (conectado e worker vivo), "Coleta parada" (conectado, worker sem sinal, em âmbar, com dica) e "Reconectando". Vale no cabeçalho, na Vitrine e na War Room. Uma busca a cada 30 s dividida entre os selos da página; enquanto não responde, segue só a conexão.
+- **Decisão:** "Ao vivo" = navegador conectado **e** worker com sinal nos últimos 90 s.
+- **Atenção:** até o worker reiniciar com o código novo (ligar `pnpm worker`) o site mostra "Coleta parada", mesmo com ele ligado.
+- **Como testar:** `pnpm worker` → em até 30 s o selo fica "Ao vivo" e `/api/worker` dá `{"on":true}`; Ctrl-C → em até ~2 min vira "Coleta parada".
+
 ### 27/11/2026, 08:30 · Deploy: Supabase (São Paulo) + Vercel, worker neste PC
 
 - **Feito (docs/deploy.md):**

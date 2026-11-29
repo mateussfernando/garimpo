@@ -19,6 +19,7 @@ import { ALVOS_CMD_CHANNEL, AlvosCmdSchema } from "@/lib/alvos";
 import { ehDoSistema, ensureSeed, notify, rematchOffers, rematchPessoal, rescoreBand } from "./pipeline";
 import { verifyTick } from "./verify/verify";
 import { AiCmdSchema, FontesCmdSchema, lerComando } from "./comandos";
+import { BATIMENTO_MS } from "@/lib/worker-beat";
 
 // Plano acelerado: nada de agendamento. A coleta roda só enquanto o worker
 // está ligado (pnpm dev), a cada 10 min, e a verificação a cada 10 s.
@@ -30,11 +31,31 @@ const roles = (process.env.WORKER_ROLES ?? "collect,verify")
 const COLLECT_EVERY = 10 * 60 * 1000;
 const VERIFY_EVERY = 10 * 1000;
 
+/**
+ * Sinal de vida: a cada 20 s grava worker_state (id da máquina, hora, papéis). O site (na Vercel ou local) lê isso em
+ * /api/worker para o selo do topo dizer "Ao vivo" só com o worker de pé (27/11). Falha ao gravar só vai para o log.
+ */
+function iniciarBatimento() {
+  const id = process.env.MACHINE_NAME?.trim() || "worker";
+  const startedAt = new Date();
+  const bater = () =>
+    prisma.workerState
+      .upsert({
+        where: { id },
+        create: { id, beatAt: new Date(), startedAt, roles: roles.join(",") },
+        update: { beatAt: new Date(), roles: roles.join(",") },
+      })
+      .catch((e) => console.error("[worker] sinal de vida não gravado:", e instanceof Error ? e.message : e));
+  void bater();
+  setInterval(() => void bater(), BATIMENTO_MS);
+}
+
 async function main() {
   if (!process.env.DATABASE_URL) {
     console.error("Falta DATABASE_URL no .env");
     process.exit(1);
   }
+  iniciarBatimento();
   await ensureSeed();
   // Reclassificar as ofertas de 7 dias ao ligar só quando pedido (REMATCH_AO_LIGAR=1, depois de mudar as regras do
   // parser ou dos Alvos no código). Com o banco no Supabase são milhares de idas e voltas de ~70 ms: horas com o

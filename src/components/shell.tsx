@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { estadoDoSelo } from "@/lib/worker-beat";
 import type { Permissao } from "@/config/permissoes";
 import { authClient } from "@/lib/auth-client";
 import { pedirEntrar } from "./entrar-evento";
@@ -135,6 +136,68 @@ export function useLive(load: () => Promise<void>) {
     };
   }, []);
   return live;
+}
+
+// O worker está de pé? Uma busca leve (/api/worker) a cada 30 s, dividida entre todos os selos da página (uma só busca,
+// ligada enquanto houver selo na tela). Sem resposta ainda = null: o selo segue só a conexão e não pisca âmbar ao abrir.
+let workerOn: boolean | null = null;
+let timerWorker: ReturnType<typeof setInterval> | null = null;
+const ouvintesWorker = new Set<() => void>();
+
+async function buscarWorker() {
+  if (typeof document !== "undefined" && document.hidden) return;
+  try {
+    const r = await fetch("/api/worker", { cache: "no-store" });
+    if (!r.ok) return;
+    const j = (await r.json()) as { on?: unknown };
+    if (typeof j.on === "boolean" && j.on !== workerOn) {
+      workerOn = j.on;
+      ouvintesWorker.forEach((f) => f());
+    }
+  } catch {
+    /* sem rede: fica o que já se sabia (a conexão ao vivo mostra "Reconectando") */
+  }
+}
+
+function assinarWorker(f: () => void) {
+  ouvintesWorker.add(f);
+  if (ouvintesWorker.size === 1) {
+    void buscarWorker();
+    timerWorker = setInterval(() => void buscarWorker(), 30_000);
+    document.addEventListener("visibilitychange", aoVoltarParaAba);
+  }
+  return () => {
+    ouvintesWorker.delete(f);
+    if (ouvintesWorker.size === 0) {
+      if (timerWorker) clearInterval(timerWorker);
+      timerWorker = null;
+      document.removeEventListener("visibilitychange", aoVoltarParaAba);
+    }
+  };
+}
+const aoVoltarParaAba = () => void buscarWorker();
+
+/** true = worker com sinal de vida recente, false = parado, null = ainda não se sabe. */
+export function useWorker(): boolean | null {
+  return useSyncExternalStore(assinarWorker, () => workerOn, () => null);
+}
+
+const SELOS = {
+  vivo: { texto: "Ao vivo", title: "Ao vivo: as ofertas chegam sozinhas", ponto: "bg-good-dot", halo: "shadow-[0_0_0_3px_var(--color-good-bg)]", cor: "" },
+  "sem-coleta": {
+    texto: "Coleta parada",
+    title: "O coletor do Garimpo está desligado: o site abre, mas não entra oferta nova agora. As ofertas que já estão na tela continuam valendo.",
+    ponto: "bg-pause",
+    halo: "",
+    cor: "text-pause",
+  },
+  reconectando: { texto: "Reconectando", title: "Reconectando ao servidor…", ponto: "bg-pause", halo: "", cor: "text-pause" },
+} as const;
+
+/** O selo "Ao vivo": conexão com o site (`live`) e o worker de pé juntos. Texto, dica e cores de cada estado. */
+export function useSelo(live: boolean) {
+  const estado = estadoDoSelo(live, useWorker());
+  return { estado, ...SELOS[estado] };
 }
 
 /** Status do cabeçalho (fontes, IA, fila), atualizado ao vivo. */
@@ -546,6 +609,7 @@ function MenuCelular({ active }: { active: NavKey | null }) {
  */
 export function AppHeader({ active, live }: { active: NavKey | null; status?: StatusDTO | null; live: boolean }) {
   const me = useMe();
+  const selo = useSelo(live);
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md">
       <div className="flex items-center gap-x-3 px-4 py-2 sm:px-8">
@@ -569,9 +633,9 @@ export function AppHeader({ active, live }: { active: NavKey | null; status?: St
         <span className="ml-auto flex flex-none items-center gap-1.5 sm:gap-2.5">
           <BlackFriday />
           {/* Status do site com nome ao lado da bolinha (pedido do usuário, 25/11): dá para ver se está rodando. */}
-          <span className="hidden h-9 items-center gap-2 text-[13px] text-muted sm:flex" title={live ? "Ao vivo: as ofertas chegam sozinhas" : "Reconectando ao servidor…"} role="status">
-            <span className={`h-2 w-2 flex-none rounded-full ${live ? "bg-good-dot shadow-[0_0_0_3px_var(--color-good-bg)]" : "bg-pause"}`} aria-hidden="true" />
-            <span className={live ? "" : "text-pause"}>{live ? "Ao vivo" : "Reconectando"}</span>
+          <span className="hidden h-9 items-center gap-2 text-[13px] text-muted sm:flex" title={selo.title} role="status">
+            <span className={`h-2 w-2 flex-none rounded-full ${selo.ponto} ${selo.halo}`} aria-hidden="true" />
+            <span className={selo.cor}>{selo.texto}</span>
           </span>
           <span className="hidden sm:flex">
             <PrecoToggle />

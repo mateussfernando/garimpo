@@ -31,7 +31,8 @@
     "precos:reprocessar": "tsx scripts/reprocessar-precos.ts",
     "lojas:resolver": "tsx scripts/resolver-lojas.ts",
     "mcp": "tsx scripts/mcp.ts",
-    "mcp:chave": "tsx scripts/mcp-chave.ts"
+    "mcp:chave": "tsx scripts/mcp-chave.ts",
+    "ml": "tsx scripts/ml.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

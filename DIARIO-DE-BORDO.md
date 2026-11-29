@@ -60,7 +60,8 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 ## Perguntas em aberto
 
-- [ ] **API do Mercado Livre** (pedido do usuário, 29/11): ele cria a aplicação em developers.mercadolivre.com.br e o app busca o produto do link de lista (1 em 3 ofertas da Black Friday) e confere preço e estoque pela API. Depois, se der, APIs de outras lojas (Shopee e AliExpress de afiliados, Magalu, Amazon). Detalhes em `docs/aprendizado-black-friday.md`, seção 6.
+- [ ] **API do Mercado Livre** (pedido do usuário, 29/11): a conta dele ainda não pode criar aplicações. Ele preenche o formulário do devcenter (aprovação em até 10 dias), cria a aplicação, cola as chaves no `.env` e roda `pnpm ml conectar` e `pnpm ml testar`. Depois, ligar a API na conferência das ofertas de lista do ML. Passo a passo em `docs/apis-lojas.md`.
+- [ ] **AliExpress** (API de afiliados, confirmada) e **Shopee** (Open API de afiliados, não confirmada): cadastros do usuário, em `docs/apis-lojas.md`. A Amazon (Creators API) pede 10 vendas em 30 dias; a Magalu não tem API para quem compra.
 - [ ] Nota: oferta sem conferência perde valor com a idade? Peso para o grupo de promoção? (sugestões em `docs/aprendizado-black-friday.md`, seções 3 e 5)
 - [ ] O usuário tem um segundo número para a Escuta?
 - [ ] Qual é o orçamento total de compras do dia 11? O design usa R$ 2.500 só como exemplo.
@@ -72,6 +73,16 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 - Design (canvas clicável): https://claude.ai/artifact/KpCmQB2sKdW9GvHR9Z7MD2
 
 ## Registro (mais recente primeiro)
+
+### 29/11/2026, 02:30 · APIs oficiais das lojas: Mercado Livre pronto, esperando a aprovação
+
+- **Tentativa:** sem token, a API do Mercado Livre nega tudo (busca 403, item 403, catálogo 401). No devcenter, a conta do usuário aparece com "sem permissão para criar aplicações": é preciso pedir pelo formulário, com aprovação em até 10 dias. As documentações do ML, da Shopee e do AliExpress recusam leitura automática; foram lidas pelo Chrome do usuário. A Shopee pediu captcha e ficou sem leitura.
+- **Feito:**
+  - `worker/lojas/mercadolivre.ts`: OAuth com PKCE (S256), token de 6 h renovado sozinho, refresh de uso único guardado em `app_settings` "ml_token", busca no catálogo e anúncios do produto. Com teste em `worker/lojas/mercadolivre.test.ts`.
+  - `pnpm ml conectar` e `pnpm ml testar "<título>"` (`scripts/ml.ts`).
+  - `docs/apis-lojas.md`: o que cada loja oferece e o passo a passo de cadastro (ML, AliExpress, Shopee, Amazon).
+- **Decisão:** a API do ML só será ligada na conferência depois do `pnpm ml testar` com a conta real. A forma da resposta de `/products/{id}/items` não está clara na documentação lida, e o casamento por título se acerta com dados de verdade.
+- **Como testar:** depois da aprovação e das chaves no `.env`, rodar `pnpm ml conectar` e `pnpm ml testar "Vodka Smirnoff 998ml"`.
 
 ### 29/11/2026, 01:30 · Aprendizado da Black Friday: conferência, Promobit e regras novas da IA
 

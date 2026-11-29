@@ -114,6 +114,8 @@ export const claudeCli: AiProvider = {
       [
         "-p",
         "--model", AI_MODEL,
+        // AI_EFFORT (low, medium, high...) no .env muda o esforço; sem ele vale o padrão do modelo (medium no Haiku 5.5).
+        ...(process.env.AI_EFFORT ? ["--effort", process.env.AI_EFFORT] : []),
         "--output-format", "stream-json",
         "--verbose",
         "--tools", "",

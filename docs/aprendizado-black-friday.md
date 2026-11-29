@@ -113,6 +113,31 @@ As entradas novas ficam fora do hash: as análises antigas não são refeitas de
 \* O último recebeu, no teste, o preço do post mesmo com a loja **mais barata** que ele. A conferência agora só guarda
 o preço anunciado quando a loja está mais cara.
 
+## 4b. Modelo maior ou mais esforço? (teste de 29/11)
+
+Os mesmos 16 casos, já com o prompt novo, em 5 configurações do `claude -p` (`AI_MODEL` e `AI_EFFORT` no ambiente):
+
+| Configuração | Certos | Tempo (2 chamadas) | Custo equivalente na API |
+| --- | --- | --- | --- |
+| Haiku 5.5, esforço baixo | 15/16 | 56 s | US$ 0,0074 |
+| Haiku 5.5, padrão (medium, o de hoje) | 14/16 | 65 s | US$ 0,0074 |
+| Haiku 5.5, esforço alto | 14/16 | 134 s | US$ 0,0157 |
+| Sonnet 5.5, esforço baixo | 14/16 | 33 s | US$ 0,0712 |
+| Sonnet 5.5, esforço médio | 14/16 | 36 s | US$ 0,0495 |
+
+Os casos ruins (Smirnoff, cupons do KaBuM, esgotado, AIO) saíram certos em **todas** as configurações. Os "erros" são
+os controles, onde a nota antiga era discutível: um desodorante a R$ 12,90, só 8% abaixo da mediana, tinha levado
+"excelente", e todos os modelos agora dão "ok".
+
+**Conclusão:** o que mudou a qualidade foram os dados e as regras do prompt, não o modelo. Mais esforço no Haiku
+dobra o tempo e o gasto sem ganho. O Sonnet é mais rápido, mas sai 7 a 10 vezes mais caro. No pico de 27/11 foram
+1.320 chamadas, o equivalente a US$ 3,70 no Haiku e de ~US$ 25 a 35 no Sonnet. Pelo `claude -p`, isso sai da janela de
+5 h e do limite semanal da assinatura do usuário, a mesma que ele usa no Claude Code.
+
+**Decisão sugerida:** continuar no Haiku 5.5 com o esforço padrão. Se um dia valer um modelo maior, que seja só no
+radar (uma chamada a cada 15 min), não na análise de cada oferta. Os botões ficam prontos: `AI_MODEL` e `AI_EFFORT`
+no `.env`.
+
 ## 5. O que fica sugerido para a nota (não implementado)
 
 - **Validade das ofertas sem conferência:** oferta de lista do ML ou relâmpago perde valor em horas. A nota poderia

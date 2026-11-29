@@ -2,7 +2,8 @@
 // Haiku 5.5: US$ 0,10 de entrada e US$ 0,50 de saída até 100 mil tokens por prompt;
 // acima disso, US$ 0,50 e US$ 2,50. O app só usa este modelo, em qualquer provedor.
 
-export const AI_MODEL = "claude-haiku-5-5";
+/** AI_MODEL no ambiente troca o modelo do claude -p (usado para comparar modelos, 29/11); o padrão é o Haiku 5.5. */
+export const AI_MODEL = process.env.AI_MODEL || "claude-haiku-5-5";
 
 /** Acima disto (% da janela de 5 h da assinatura), as análises automáticas da IA esperam; o botão "Chamar IA agora" não. */
 export const AI_AUTO_STOP_PCT = 85;

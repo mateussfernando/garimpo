@@ -86,6 +86,7 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
   - 258 testes, `tsc` e `eslint`.
   - O prompt novo rodou em 16 casos reais com o Haiku. A Smirnoff caiu de "excelente 96" para "fraca 15", a RTX 5070 Ti com cupom subiu de "fraca 35" para "boa 70", e o "evitar" por "loja desconhecida" virou "ok". A tabela está no doc.
 - **Decisões:** nenhum peso para o grupo na nota por enquanto. Sem cupom, os grupos acertam de 88% a 100%; a diferença vinha do cupom e da lista do ML. Pendente: a validade das ofertas sem conferência e o preço com cupom no card.
+- **Modelo e esforço (pergunta do usuário):** testei os 16 casos com o Haiku 5.5 em esforço baixo, padrão e alto, e com o Sonnet 5.5 em baixo e médio. Todos acertaram 14 ou 15 dos 16, e os casos ruins saíram certos em todos. O esforço alto dobra o tempo sem ganho. O Sonnet sai 7 a 10 vezes mais caro e gasta a assinatura do usuário. **Fica o Haiku com o esforço padrão.** `AI_MODEL` e `AI_EFFORT` no `.env` ficaram como botões (`src/config/pricing.ts` e `worker/ai/providers/claude-cli.ts`), sem mudar o padrão. A tabela está no doc, seção 4b.
 - **Pendente:** a API do Mercado Livre e as de outras lojas (está em Perguntas em aberto).
 - **Como testar:**
   - Uma oferta nova da Shopee fica "não conferida: a página não mostrou o preço".

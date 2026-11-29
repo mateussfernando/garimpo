@@ -1,5 +1,13 @@
 # Deploy do Garimpo: Vercel + Supabase + worker neste PC
 
+> **Desligado em 28/11.** A Vercel pausou o projeto até 28/12, porque passou do limite de CPU das funções no plano
+> Hobby: 4 h 43 min em cerca de um dia e meio, para um limite de 4 h por mês. O usuário decidiu voltar a rodar só
+> neste PC, para uso próprio: `pnpm dev` em http://localhost:3333 e banco local. Os dados voltaram do Supabase com
+> `pnpm db:voltar-local` (`scripts/supabase-voltar.mjs`, que usa o pg_dump 17 da imagem `postgres:17-alpine` do
+> Docker). O Supabase ficou como cópia parada, e a linha dele está no `.env` como `SUPABASE_URL`. Este passo a passo
+> fica para quando quiser publicar de novo. Antes, reduza as recargas da Vitrine: cada aviso do worker fazia cada aba
+> logada refazer o `/api/offers`.
+
 ## Como fica
 
 ```

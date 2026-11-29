@@ -55,6 +55,7 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 | Nota Garimpo | N = 100 × (0,35 D + 0,25 A + 0,15 C + 0,10 F + 0,10 S + 0,05 U). Detalhes em `docs/garimpo.md`. |
 | Design | 5 telas em `design/`, tema escuro, ouro só para "Alvo atingido". |
 | Preço anunciado (25/11) | O app mostra o preço como foi anunciado e não inventa a forma de pagamento: cartão, Pix ou "anunciado" (o post não disse), por `price_basis` (`src/lib/preco.ts`). O botão Cartão/Pix troca o destaque só quando a oferta tem os dois e avisa "Pix não informado". |
+| De volta ao PC (28/11) | A Vercel pausou o site até 28/12 por CPU das funções (plano Hobby). O app volta a rodar só neste PC, para uso próprio, com o banco local; o Supabase fica como cópia parada (`SUPABASE_URL` no `.env`). |
 | Cara do app (25/11) | Logo "Preço em queda" (linha que desce até uma pepita), categorias e filtros numa coluna lateral, menu hambúrguer no celular, cantos de 10 px nos controles (nada de pílulas nos filtros). |
 
 ## Perguntas em aberto
@@ -69,6 +70,27 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 - Design (canvas clicável): https://claude.ai/artifact/KpCmQB2sKdW9GvHR9Z7MD2
 
 ## Registro (mais recente primeiro)
+
+### 28/11/2026, 23:55 · Vercel pausada: o app volta para este PC, com o banco local
+
+- **O que houve:** depois do push, o site deu 402 `DEPLOYMENT_DISABLED`. A Vercel pausou o projeto inteiro até 28/12 por "Fluid Active CPU". Os números de uso, desde o deploy de 27/11:
+  - CPU das funções: 4 h 43 min, para um limite de 4 h por mês no Hobby;
+  - chamadas de função: 156 mil;
+  - tráfego da origem: 8,74 GB de 10 GB.
+  - **Causa provável:** cada aviso do worker (`/api/stream`) fazia cada aba logada refazer o `/api/offers` 400 ms depois (`src/components/shell.tsx`), e o visitante consulta a cada 30 s, mesmo com a aba escondida. O painel não mostra o uso por rota com o projeto pausado, então não deu para confirmar.
+- **Decisão do usuário:** voltar a rodar localmente, para uso próprio, com o banco local (não ficar no Supabase).
+- **Feito:**
+  - Docker Desktop ligado e imagem oficial `postgres:17-alpine` baixada, com o ok do usuário.
+  - `.env`: `DATABASE_URL` volta para o banco local, e a linha do Supabase virou `SUPABASE_URL`. O `.env` de antes está em `~/garimpo-backups/env-20261128-antes-volta-local.bak`.
+  - Backup do banco local: `~/garimpo-backups/garimpoi-20261128-2349-antes-volta-local.dump`.
+  - Worker parado (era o processo `tsx watch` ainda gravando no Supabase), e então `pnpm db:voltar-local` (novo, `scripts/supabase-voltar.mjs`). Ele faz o dump só dos dados do Supabase com o pg_dump 17 do Docker (`~/garimpo-backups/supabase-dados-20261128-2350.sql`, 70,7 MB, que também é o backup do Supabase) e grava no local numa transação só.
+  - Resultado: 32 tabelas com as mesmas contagens (52.465 ofertas), as 24 sequências em dia, a conta admin com o e-mail verificado e `pnpm db:travas` "Tudo trancado".
+  - `docs/deploy.md` ganhou o aviso de que o deploy está desligado.
+- **Pendente:**
+  - Ligar de novo com `pnpm dev` (site e worker). O Telegram ficou parado desde o fim da cópia.
+  - Na Vercel não há nada a fazer: o projeto está pausado e sai do ar sozinho. O conector "claude.ai Garimpo" parou junto. O MCP local (`.mcp.json`) passa a ler o banco local.
+  - Se um dia publicar de novo: reduzir as recargas da Vitrine antes.
+- **Como testar:** `pnpm dev` → http://localhost:3333 abre a Vitrine com as ofertas de 28/11, e o log do worker mostra "worker ok". Para voltar ao Supabase, troque o `DATABASE_URL` pelo `SUPABASE_URL`.
 
 ### 28/11/2026, 23:30 · Reclassificação em lote e agy fora quando acaba a cota
 

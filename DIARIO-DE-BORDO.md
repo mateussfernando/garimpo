@@ -70,6 +70,14 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 ## Registro (mais recente primeiro)
 
+### 28/11/2026, 22:45 · Login com o Google: conta admin com e-mail verificado
+
+- **Causa do `account_not_linked`:** no better-auth 1.7, `accountLinking.requireLocalEmailVerified` vem ligado por padrão (`node_modules/better-auth/dist/oauth2/link-account.mjs`). O Google só se liga a uma conta de e-mail e senha já existente se ela estiver com `email_verified`, e a conta "admin" (id 5, o e-mail principal do usuário) estava com `false`. A regra fica ligada: ela impede que alguém cadastre o e-mail de outra pessoa com senha e depois herde o login com o Google dela.
+- **Feito (com o ok do usuário):** `email_verified = true` só na conta id 5. A linha de antes está em `~/garimpo-backups/usuarios-id5-20261128-antes-google-admin.json`. Para desfazer, basta voltar o campo para `false`.
+- **Backup:** o `pnpm db:backup` não roda no Supabase, porque o servidor é Postgres 17 e o `pg_dump` deste PC é o 16 ("server version mismatch"). O usuário preferiu guardar só a linha. Antes da próxima migração no Supabase é preciso um `pg_dump` 17 (`PG_BIN` apontando para ele, ou a imagem `postgres:17-alpine` do Docker).
+- **Visto no banco:** a conta id 6 ("mateusmf") foi criada pelo Google em 27/11 com outro Gmail do usuário. Ela está sem cargo (vale o padrão), tem 10 Alvos e nunca abriu sessão. Decisão do usuário: deixar como está.
+- **Como testar:** em `https://garimpo-ashen.vercel.app`, Entrar → Google com o e-mail da conta admin. Deve entrar na conta admin (cargo Administrador), e `contas` ganha uma linha `google` para o id 5.
+
 ### 28/11/2026 · "Ao vivo" só com o worker de pé
 
 - **Problema (visto pelo usuário):** na Vercel o selo dizia "Ao vivo" com o worker desligado. O selo só media a conexão do navegador com o site (SSE; o visitante sempre "ao vivo"), e o site não tinha como saber do worker: a tabela `worker_state` existia vazia.

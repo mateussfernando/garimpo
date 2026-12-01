@@ -34,10 +34,16 @@ const port = await pickPort();
 if (wanted && port !== wanted) console.warn(`[web] a porta ${wanted} do .env está ocupada por outro programa; usando ${port}.`);
 else if (!wanted && port !== 3000) console.warn(`[web] a porta 3000 está ocupada por outro programa; usando ${port}. Para fixar, ponha PORT=${port} no .env.`);
 
-const lan = Object.values(networkInterfaces())
+// Só endereços da rede de casa (mesma regra de src/lib/rede-local.ts): nada de 169.254 (sem rede).
+// O 192.168.56.x é a rede interna do VirtualBox, que outro PC não alcança: vai por último.
+const IP_DA_REDE = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/;
+const lans = Object.values(networkInterfaces())
   .flat()
-  .find((i) => i && i.family === "IPv4" && !i.internal)?.address;
-console.log(`[web] Garimpo em http://localhost:${port}${lan ? ` (na rede: http://${lan}:${port})` : ""}`);
+  .filter((i) => i && i.family === "IPv4" && !i.internal && IP_DA_REDE.test(i.address))
+  .map((i) => i.address)
+  .sort((a, b) => Number(a.startsWith("192.168.56.")) - Number(b.startsWith("192.168.56.")));
+console.log(`[web] Garimpo em http://localhost:${port}`);
+for (const ip of lans) console.log(`[web]   na rede: http://${ip}:${port}`);
 
 const nextBin = fileURLToPath(new URL("../node_modules/next/dist/bin/next", import.meta.url));
 const child = spawn(process.execPath, [nextBin, mode, "-H", "0.0.0.0", "-p", String(port)], {

@@ -86,6 +86,28 @@ Por volta de 09/12, se não aparecer nada estranho, ela entra no D da nota do al
   2. usar o grupo como referência só sem conflito e com preço plausível, perto do preço da oferta;
   3. mostrar de onde veio: "mesmo modelo em outra loja".
 
+## Promoções no histórico (02/12)
+
+Pedido do usuário: um preço muito baixo precisa ter o motivo à vista, e a Black Friday não pode baixar o "normal" usado
+na nota o resto do ano. Em 02/12, **85% dos preços conferidos guardados eram de promoção** (11.11: 1.466; Black Friday
+e Cyber Monday: 8.434; fora: 1.748), porque o app começou a gravar em 11/11.
+
+- **Calendário** (`src/config/eventos.ts`, editável, com testes): Semana do Consumidor (10 a 16/03), Prime Day (2026:
+  29/06 a 07/07, com o esquenta; o de 2027 entra quando a Amazon anunciar), 11.11 (10 a 12/11), Black Friday (da semana
+  anterior até o dia depois da Cyber Monday: 20/11 a 01/12 em 2026; calculada para cada ano) e 12.12 (11 a 13/12).
+  Datas no fuso de São Paulo.
+- **Histórico e nota** (`src/lib/historico.ts`): cada dia leva a marca do evento. Com 4 ou mais dias fora de promoção,
+  a mediana, o desconto real e a posição saem só deles. Sem isso, valem todos os dias, e, fora de promoção, o D da nota
+  vale pela metade (puxado para o meio). O mínimo continua o da série toda, e o menor em promoção fica à parte.
+- **Detalhe:** "Menor em promoção: R$ X (Black Friday, 24/11)", "Mediana fora de promoção" (quando há dias suficientes)
+  ou o aviso de que a mediana inclui dias de promoção. No gráfico, os dias de promoção são anéis vazados, com o nome do
+  evento no ponto e na tabela.
+- **IA:** a primeira linha dos dados diz o período ("02/12/2026, fora de período de promoção; a última foi Black Friday
+  (20/11 a 01/12); a próxima é 12.12, a partir de 11/12"), e `historicoPorPeriodo` separa o histórico (fora do hash).
+  Em 02/12, 646 das 3.000 ofertas da janela tinham dias de promoção no histórico.
+- **Notas refeitas em 02/12:** 799 de 30.115 ofertas da semana mudaram (317 subiram, 482 desceram; 11 pontos em média,
+  numa escala de 0 a 100).
+
 ## Próximos passos
 
 1. Nível 2 na nota (etapa 2), por volta de 09/12.

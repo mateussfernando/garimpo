@@ -57,6 +57,38 @@ describe("estatisticas", () => {
   });
 });
 
+describe("promoções no histórico (02/12)", () => {
+  // Um ponto por dia ao meio-dia (UTC), de `inicio` em diante.
+  const desde = (inicio: string, valores: number[]): PontoPreco[] => valores.map((cents, i) => ({ t: Date.parse(`${inicio}T12:00:00Z`) + i * DIA, cents }));
+  // Black Friday de 2026 (20/11 a 01/12) a R$ 8,00; de 02/12 em diante, R$ 10,00.
+  const bfEDepois = (normais: number) => desde("2026-11-24", [...Array(8).fill(800), ...Array(normais).fill(1000)]);
+
+  it("com 4+ dias fora de promoção, a mediana sai só deles, e o menor da promoção fica à parte", () => {
+    const h = estatisticas(bfEDepois(4), 1000, null, Date.parse("2026-12-05T15:00:00Z"))!;
+    expect(h.medianaDe).toBe("fora-de-promocao");
+    expect(h.medianaCents).toBe(1000);
+    expect(h.descontoRealPct).toBe(0); // antes, contra a mediana de tudo (R$ 8,00), o preço normal parecia 25% caro
+    expect(h.maisBaratoQue).toBe(0.5);
+    expect(h.diasEmPromocao).toBe(8);
+    expect(h.menorEmPromocao).toEqual({ cents: 800, evento: "Black Friday", dia: "24/11" });
+    expect(h.promocaoAgora).toBeNull();
+    expect(h.minimoCents).toBe(800); // o mínimo continua o da série toda
+  });
+
+  it("sem 4 dias normais, a mediana usa tudo e, fora de promoção, o D vale pela metade", () => {
+    const h = estatisticas(bfEDepois(2), 1000, null, Date.parse("2026-12-03T15:00:00Z"))!;
+    expect(h.medianaDe).toBe("todos");
+    expect(h.maisBaratoQue).toBe(0);
+    expect(pontoD(h, null, 1000)).toBe(0.25);
+  });
+
+  it("durante uma promoção, a comparação com a série de promoção vale inteira", () => {
+    const h = estatisticas(bfEDepois(2), 1000, null, Date.parse("2026-12-12T15:00:00Z"))!;
+    expect(h.promocaoAgora).toBe("12.12");
+    expect(pontoD(h, null, 1000)).toBe(0);
+  });
+});
+
 describe("pontoD", () => {
   it("com série vale a posição do preço nela", () => {
     const h = estatisticas(serie([1000, 1000, 1000, 1000, 1000]), 800, null, AGORA);

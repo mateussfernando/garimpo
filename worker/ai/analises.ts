@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { categoryName } from "@/config/categories";
+import { descreverPeriodo, eventoDoDia } from "@/config/eventos";
 import { STORES, ehListaDeAfiliado } from "@/config/stores";
 import { AGY_PARALLEL, AI_PARALLEL } from "@/config/pricing";
 import { AI_AUTO_STOP_PCT } from "@/lib/ai-usage";
@@ -56,6 +57,8 @@ export const SYSTEM = [
   "linkDeLista verdadeiro: o link do post abre a lista do grupo, não o produto, e o preço não tem como ser conferido. Confiança no máximo média.",
   "precoAnunciadoNoPostCents: o post anunciou esse preço, quase sempre com cupom no Pix, e a loja mostra os outros preços sem o cupom. Com cupom e até 35% abaixo do Pix da loja, julgue pelo preço anunciado e diga 'com o cupom'. Sem cupom ou mais longe que isso, o preço do post não vale mais: julgue pelo da loja.",
   "loja 'desconhecida' quer dizer que o app ainda não identificou a loja, não que ela é suspeita.",
+  // Promoções (02/12, src/config/eventos.ts): o período de hoje vem na primeira linha dos dados.
+  "A primeira linha diz em que período estamos (11.11, Black Friday, 12.12... ou fora de promoção). historicoPorPeriodo separa o historico30d entre dias de promoção e dias normais. Fora de promoção, julgue contra a mediana foraDePromocao: um preço de promoção fora da promoção é ótimo, e um preço normal não é ruim só por estar acima do menor da Black Friday. Durante uma promoção, compare também com o mínimo emPromocao: se não chega perto dele, não é excelente.",
   // Fase 3, nível 2 (02/12): a referência do mesmo modelo em outras lojas (src/lib/modelo.ts).
   "mesmoModeloOutrasLojas: preços conferidos nas próprias lojas, nos últimos 30 dias, de outros anúncios com o mesmo código de modelo do fabricante; cartão e Pix vêm separados. É a referência de mercado mais forte depois do historico30d do próprio anúncio: compare cartão com cartão e Pix com Pix, e com ela a confiança pode ser média ou alta. Leia exemploDeOutraLoja: se parecer outra versão (kit, brinde, capacidade ou cor diferente), ignore essa referência.",
   "Esgotado: veredito 'fraca', e o resumo diz que esgotou. 'evitar' é para preço inflado, golpe ou loja duvidosa.",
@@ -91,16 +94,21 @@ export async function candidates(ids?: number[]): Promise<Candidate[]> {
   // preço-alvo de alguém, e nunca o nome do grupo que postou.
   const rows = found.map((o) => ({ o, ref: o.alvoId != null && o.bandKey ? refBy.get(`${o.alvoId}:${o.bandKey}`) : undefined }));
   const productIds = [...new Set(rows.map((r) => r.o.productId).filter((x): x is number => x != null))];
-  const hist = new Map<number, number[]>();
+  // Cada preço conferido com o período de promoção do dia (src/config/eventos.ts), para a IA ver os dois lados.
+  const hist = new Map<number, { c: number; ev: string | null }[]>();
   if (productIds.length) {
     const pts = await prisma.pricePoint.findMany({
       where: { productId: { in: productIds }, observedAt: { gte: atras(30 * DIA) } },
-      select: { productId: true, priceCardCents: true },
+      select: { productId: true, priceCardCents: true, observedAt: true },
     });
-    for (const x of pts) if (x.priceCardCents != null) hist.set(x.productId, [...(hist.get(x.productId) ?? []), x.priceCardCents]);
+    for (const x of pts) {
+      if (x.priceCardCents == null) continue;
+      hist.set(x.productId, [...(hist.get(x.productId) ?? []), { c: x.priceCardCents, ev: eventoDoDia(x.observedAt)?.nome ?? null }]);
+    }
   }
   return rows.map(({ o, ref }) => {
-    const h = o.productId ? (hist.get(o.productId) ?? []) : [];
+    const pontos = o.productId ? (hist.get(o.productId) ?? []) : [];
+    const h = pontos.map((x) => x.c);
     const med = median(h);
     // O que muda o julgamento. A nota do algoritmo e a fonte ficam de fora do hash: mudam toda hora sem mudar a oferta.
     // E a nota do algoritmo também NÃO vai no prompt (desde 23/11): a IA é a segunda opinião da nota única, e uma opinião
@@ -132,9 +140,21 @@ export async function candidates(ids?: number[]): Promise<Candidate[]> {
     const extra = asJson<OfferExtra | null>(o.extra);
     // Também fora do hash (02/12): a referência do mesmo modelo muda a cada preço conferido nas outras lojas.
     const mm = modelos.get(o.id);
+    // E o histórico separado entre dias de promoção e dias normais (só quando houve promoção na série).
+    const emPromo = pontos.filter((x) => x.ev);
+    const normais = pontos.filter((x) => !x.ev).map((x) => x.c);
+    const menorPromo = emPromo.reduce<{ c: number; ev: string | null } | null>((m, x) => (!m || x.c < m.c ? x : m), null);
     const contexto = {
       ...(o.verifyNote === LISTA_AFILIADO || (o.url && ehListaDeAfiliado(o.url)) ? { linkDeLista: true } : {}),
       ...(extra?.anunciadoCents != null ? { precoAnunciadoNoPostCents: extra.anunciadoCents } : {}),
+      ...(menorPromo
+        ? {
+            historicoPorPeriodo: {
+              foraDePromocao: normais.length ? { pontos: normais.length, minimoCents: Math.min(...normais), medianaCents: median(normais) } : null,
+              emPromocao: { pontos: emPromo.length, minimoCents: menorPromo.c, evento: menorPromo.ev },
+            },
+          }
+        : {}),
       ...(mm
         ? {
             mesmoModeloOutrasLojas: {
@@ -200,7 +220,7 @@ async function analyzeChunk(provider: AiProvider, chunk: Candidate[][]): Promise
   const { data } = await guardedCall(provider, {
     purpose: "analise",
     system: SYSTEM,
-    prompt: `Ofertas (preços em centavos de real):\n${JSON.stringify(chunk.map((g) => g[0].m))}`,
+    prompt: `Hoje: ${descreverPeriodo(Date.now())}.\nOfertas (preços em centavos de real):\n${JSON.stringify(chunk.map((g) => g[0].m))}`,
     schema: AnalysisSchema,
   });
   let n = 0;

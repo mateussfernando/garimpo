@@ -1,4 +1,6 @@
+import { eventoDoDia } from "@/config/eventos";
 import { STORES } from "@/config/stores";
+import { MIN_DIAS_D } from "@/lib/historico";
 import { prisma } from "@/lib/db/prisma";
 import { NA_VITRINE, asJson } from "@/lib/db/types";
 import type { ReferenciaModelo } from "@/lib/modelo";
@@ -13,8 +15,10 @@ export type InsightDTO = { veredito: string; confianca: string; resumo: string; 
 
 export type OfferDetailDTO = {
   offer: OfferDTO;
-  history: { day: string; cents: number }[];
-  stats: { medianCents: number | null; minPrevCents: number | null; minPrevDay: string | null; alvoCents: number | null; tetoCents: number | null; points: number };
+  /** Um ponto por dia; `evento` = o período de promoção daquele dia (11.11, Black Friday...), null = dia normal. */
+  history: { day: string; cents: number; evento: string | null }[];
+  /** `medianaDe`: a mediana sai só dos dias fora de promoção quando há 4 ou mais deles; senão, de todos. */
+  stats: { medianCents: number | null; medianaDe: "fora-de-promocao" | "todos"; minPrevCents: number | null; minPrevDay: string | null; alvoCents: number | null; tetoCents: number | null; points: number };
   parts: Partes | null;
   ladder: { id: number; store: string; title: string; priceCardCents: number | null; cashCents: number | null; installments: number | null; installmentCents: number | null; interest: boolean | null; freeShipping: boolean | null; shippingCents: number | null; url: string | null }[];
   heat: { source: string; kind: string; at: string }[];
@@ -57,9 +61,12 @@ export async function getOfferDetail(id: number, userId: number | null, pref: Pr
       from price_points
       where product_id = ${row.productId} and observed_at >= ${atras(30 * DIA)}
       group by 1 order by 1`;
-    history = pts.filter((p): p is { day: string; cents: number } => p.cents != null);
+    history = pts.filter((p): p is { day: string; cents: number } => p.cents != null).map((p) => ({ ...p, evento: eventoDoDia(p.day)?.nome ?? null }));
   }
   const prices = history.map((h) => h.cents);
+  // A Black Friday não baixa o "normal": com 4+ dias fora de promoção, a mediana sai só deles (src/lib/historico.ts).
+  const normais = history.filter((h) => !h.evento).map((h) => h.cents);
+  const medianaDe = normais.length >= MIN_DIAS_D ? "fora-de-promocao" : "todos";
   const prev = history.slice(0, -1);
   const minPrev = prev.length ? prev.reduce((m, h) => (h.cents < m.cents ? h : m)) : null;
 
@@ -117,7 +124,8 @@ export async function getOfferDetail(id: number, userId: number | null, pref: Pr
     offer,
     history,
     stats: {
-      medianCents: median(prices),
+      medianCents: median(medianaDe === "fora-de-promocao" ? normais : prices),
+      medianaDe,
       minPrevCents: minPrev?.cents ?? null,
       minPrevDay: minPrev?.day ?? null,
       alvoCents: alvo?.targetCents ?? null,

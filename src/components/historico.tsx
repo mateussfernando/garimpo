@@ -93,11 +93,19 @@ export function HistoricoBloco({ o, modelo = null }: { o: Pick<OfferDTO, "histor
             </span>
           </p>
           <p className="flex flex-wrap justify-between gap-x-3">
-            <span className="text-muted">Mediana · mínimo · máximo</span>
+            <span className="text-muted">{h.medianaDe === "fora-de-promocao" ? "Mediana fora de promoção · mínimo · máximo" : "Mediana · mínimo · máximo"}</span>
             <span className="font-mono tnum">
               {brl(h.medianaCents)} · {brl(h.minimoCents)} · {brl(h.maximoCents)}
             </span>
           </p>
+          {h.menorEmPromocao && (
+            <p className="flex flex-wrap justify-between gap-x-3">
+              <span className="text-muted">Menor em promoção</span>
+              <span className="font-mono tnum">
+                {brl(h.menorEmPromocao.cents)} ({h.menorEmPromocao.evento}, {h.menorEmPromocao.dia})
+              </span>
+            </p>
+          )}
           <p className="flex flex-wrap justify-between gap-x-3">
             <span className="text-muted">Desconto real{h.anunciadoPct != null ? " (anunciado)" : ""}</span>
             <span className={`font-mono tnum ${h.descontoRealPct > 0 ? "text-good" : ""}`}>
@@ -106,8 +114,16 @@ export function HistoricoBloco({ o, modelo = null }: { o: Pick<OfferDTO, "histor
           </p>
           <p className="flex flex-wrap justify-between gap-x-3">
             <span className="text-muted">Mais barato que em</span>
-            <span className="font-mono tnum">{Math.round(h.maisBaratoQue * 100)}% dos dias</span>
+            <span className="font-mono tnum">
+              {Math.round(h.maisBaratoQue * 100)}% dos dias{h.medianaDe === "fora-de-promocao" ? " fora de promoção" : ""}
+            </span>
           </p>
+          {h.medianaDe === "todos" && h.diasEmPromocao > 0 && (
+            <p className="text-xs text-muted">
+              {h.diasEmPromocao} dos {h.dias} dias foram de promoção: o preço normal pode ser mais alto que esta mediana.
+              {h.promocaoAgora == null ? " Fora de promoção, a nota pesa este histórico pela metade." : ""}
+            </p>
+          )}
           {h.selo && (
             <p className="text-xs text-bad">
               {h.selo === "black-fraude"

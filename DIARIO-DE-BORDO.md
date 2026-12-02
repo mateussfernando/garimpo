@@ -26,6 +26,7 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 | App pessoal em localhost | Só o usuário usa. Roda num PC só, com um banco só. |
 | Referência de preço sem Alvos (02/12) | O usuário não tem Alvos e não vai religar os do sistema. A referência de preço passa a vir do histórico (aprofundar) e da pesquisa de preço com IA, não da faixa dos Alvos. |
 | Pesquisa de preço com IA (02/12) | Aprovada: só nas ofertas que valem a pena e por um botão no Detalhe. O `claude -p` (Haiku, assinatura) usa só o WebSearch, com JáCotei, Zoom e Buscapé bloqueados; não abre páginas (a loja é conferida pelo leitor educado do worker). Muda a decisão de 23/11 "IA sem internet" só para essa tarefa. Ainda não implementada. |
+| Promoções no histórico (02/12) | Calendário de eventos (`src/config/eventos.ts`: Semana do Consumidor, Prime Day, 11.11, Black Friday com a Cyber Monday, 12.12). O desconto real compara com a mediana fora de promoção quando há 4+ dias normais; sem isso, fora de promoção o D vale pela metade. O Detalhe mostra o menor em promoção, e a IA sabe o período. |
 | Mesmo modelo em outras lojas em duas etapas (02/12) | O nível 2 da Fase 3 entra agora só como informação (IA e Detalhe), com 5 travas: marca e números, 2+ preços conferidos, cartão × Pix separados, preço plausível (0,5 a 1,5 vez a mediana) e origem dita. Na nota do algoritmo, depois de uma semana sem casos estranhos (~09/12). |
 | FreeLLM na nota: adiado (02/12) | O usuário decidiu que agora não é o momento. O código (provedor `freellm`, `AI_ANALISE=freellm`, teste de qualidade `pnpm ia:avaliar`, 13 testes) ficou pronto na branch `freellm` (commit `3154558`), fora da main. Para retomar: passo a passo em `docs/ia-gratuita-e-pesquisa-de-preco.md`. |
 | Um PC só (10/11, 22:00) | O segundo PC (8 GB) como ajudante saiu do plano. Um PC faz tudo: Postgres, Escuta, coleta, verificação, IA e Vitrine. Substitui a decisão antiga "Dois PCs". |
@@ -81,6 +82,14 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 - Design (canvas clicável): https://claude.ai/artifact/KpCmQB2sKdW9GvHR9Z7MD2
 
 ## Registro (mais recente primeiro)
+
+### 02/12/2026, 08:00 · Promoções no histórico: calendário, nota contra a mediana fora de promoção e a IA sabendo o período
+
+- **Por quê (pedido do usuário):** preço muito baixo precisa ter o motivo à vista, e a Black Friday não pode baixar o "normal" da nota o resto do ano. 85% dos preços conferidos guardados eram de promoção.
+- **Feito:** o calendário (`src/config/eventos.ts`, com testes; Prime Day 2026 de 29/06 a 07/07); o histórico (`src/lib/historico.ts`) marca os dias e tira a mediana dos dias normais quando há 4 ou mais, e o D vale pela metade fora de promoção quando a série é quase toda de promoção; o Detalhe mostra o menor em promoção e os anéis no gráfico; a IA recebe o período de hoje e `historicoPorPeriodo`.
+- **Medido:** 646 ofertas da janela com histórico separado; notas da semana refeitas (799 mudaram, 11 pontos em média).
+- **Testes:** 284 passando; `tsc` e lint limpos. Detalhes em `docs/historico-proprio.md`.
+- **Não verificado na tela:** o `pnpm dev` precisa ser reiniciado (o cliente do banco na memória do site é o de antes da coluna `modelo`).
 
 ### 02/12/2026, 07:00 · Mesmo modelo em outras lojas na IA e no Detalhe, e o filtro "Com histórico"
 

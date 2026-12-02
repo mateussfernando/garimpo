@@ -4,6 +4,11 @@
 // A série vira um ponto por dia (o menor do dia) e perde os valores fora de lugar (IQR): um dia a R$ 1.712 num produto de
 // R$ 750 não pode puxar a mediana. O desconto real é contra a mediana; a posição do preço atual (quanto do tempo ele foi
 // mais caro) alimenta o D da nota.
+//
+// Promoções (02/12, src/config/eventos.ts): os dias de 11.11, Black Friday, 12.12... ficam marcados. Com 4 ou mais dias
+// fora de promoção, a mediana e a posição saem só deles: a Black Friday não pode baixar o "normal" de janeiro. Sem isso
+// (em 02/12, 85% dos preços guardados eram de promoção), vale tudo, e fora de promoção o D vale pela metade.
+import { diaSP, eventoDoDia } from "@/config/eventos";
 
 export type PontoPreco = { t: number; cents: number };
 
@@ -24,6 +29,14 @@ export type HistoricoDTO = {
   menorDaSerie: boolean;
   /** Só com 14+ dias e 5+ pontos: "black-fraude" (subiu 15%+ e o desconto só o devolve) ou "referencia-inflada". */
   selo: "black-fraude" | "referencia-inflada" | null;
+  /** De que dias saíram a mediana, o desconto real e a posição: só fora de promoção (com 4+ dias assim) ou todos. */
+  medianaDe: "fora-de-promocao" | "todos";
+  /** Dias da série que caíram num período de promoção (11.11, Black Friday, 12.12...). */
+  diasEmPromocao: number;
+  /** O menor preço em período de promoção, com o evento e o dia (DD/MM); null = nenhum dia de promoção na série. */
+  menorEmPromocao: { cents: number; evento: string; dia: string } | null;
+  /** O evento de agora; null = hoje não é período de promoção. */
+  promocaoAgora: string | null;
 };
 
 const DIA_MS = 86_400_000;
@@ -67,12 +80,24 @@ export function estatisticas(pontos: PontoPreco[], atualCents: number | null, li
   const diaria = menorPorDia(pontos.filter((p) => p.t <= agora));
   if (diaria.length < MIN_DIAS_D) return null;
   const serie = semForaDeLugar(diaria);
+  // Dias de promoção marcados; a base (mediana, desconto real, posição) sai dos dias normais quando há 4 ou mais deles.
+  const eventos = diaria.map((p) => ({ p, ev: eventoDoDia(p.t) }));
+  const normais = eventos.filter((x) => !x.ev).map((x) => x.p);
+  const soNormais = normais.length >= MIN_DIAS_D;
+  const base = soNormais ? semForaDeLugar(normais).map((p) => p.cents) : serie.map((p) => p.cents);
+  const med = mediana(base);
   const valores = serie.map((p) => p.cents);
-  const med = mediana(valores);
   const periodo = Math.max(1, Math.round((serie[serie.length - 1].t - serie[0].t) / DIA_MS));
-  const acima = valores.filter((v) => v > atualCents).length + valores.filter((v) => v === atualCents).length / 2;
+  const acima = base.filter((v) => v > atualCents).length + base.filter((v) => v === atualCents).length / 2;
   const min = Math.min(...valores);
   const max = Math.max(...valores);
+  let menorEmPromocao: HistoricoDTO["menorEmPromocao"] = null;
+  for (const { p, ev } of eventos) {
+    if (ev && (!menorEmPromocao || p.cents < menorEmPromocao.cents)) {
+      const d = diaSP(p.t);
+      menorEmPromocao = { cents: p.cents, evento: ev.nome, dia: `${d.slice(8, 10)}/${d.slice(5, 7)}` };
+    }
+  }
   const anunciado = listaCents != null && listaCents > atualCents ? ((listaCents - atualCents) / listaCents) * 100 : null;
 
   let selo: HistoricoDTO["selo"] = null;
@@ -97,11 +122,15 @@ export function estatisticas(pontos: PontoPreco[], atualCents: number | null, li
     medianaCents: Math.round(med),
     minimoCents: min,
     maximoCents: max,
-    maisBaratoQue: acima / valores.length,
+    maisBaratoQue: acima / base.length,
     descontoRealPct: Math.round(((med - atualCents) / med) * 1000) / 10,
     anunciadoPct: anunciado == null ? null : Math.round(anunciado * 10) / 10,
     menorDaSerie: atualCents <= min,
     selo,
+    medianaDe: soNormais ? "fora-de-promocao" : "todos",
+    diasEmPromocao: eventos.filter((x) => x.ev).length,
+    menorEmPromocao,
+    promocaoAgora: eventoDoDia(agora)?.nome ?? null,
   };
 }
 
@@ -110,6 +139,9 @@ export function estatisticas(pontos: PontoPreco[], atualCents: number | null, li
  * Promobit (sem série), a posição entre os dois, puxada para o meio: são dois números, não uma série.
  */
 export function pontoD(h: HistoricoDTO | null, ref: { minCents: number | null; maxCents: number | null } | null, atualCents: number | null): number | null {
+  // Mediana com dias de promoção (ainda sem 4 dias normais) e hoje fora de promoção: o "normal" da série está baixo
+  // demais, e um preço normal pareceria caro. A posição vale pela metade, puxada para o meio.
+  if (h && h.medianaDe === "todos" && h.diasEmPromocao > 0 && h.promocaoAgora == null) return 0.5 + (h.maisBaratoQue - 0.5) * 0.5;
   if (h) return h.maisBaratoQue;
   if (atualCents == null || !ref || ref.minCents == null || ref.maxCents == null || ref.maxCents <= ref.minCents) return null;
   const cru = Math.max(0, Math.min(1, (ref.maxCents - atualCents) / (ref.maxCents - ref.minCents)));

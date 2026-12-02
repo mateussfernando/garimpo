@@ -133,15 +133,28 @@ function Chart({ d }: { d: OfferDetailDTO }) {
           strokeWidth="2"
           strokeLinejoin="round"
         />
-        {pts.map((p, i) => (
-          <circle
-            key={p.day}
-            cx={x(i)}
-            cy={y(p.cents)}
-            r={i === pts.length - 1 || i === hover ? 4.5 : 2.5}
-            fill="#ECEDEE"
-          />
-        ))}
+        {pts.map((p, i) =>
+          // Dia de promoção (11.11, Black Friday...): um anel vazado, para o preço baixo ter o motivo à vista.
+          p.evento ? (
+            <circle
+              key={p.day}
+              cx={x(i)}
+              cy={y(p.cents)}
+              r={i === pts.length - 1 || i === hover ? 5.5 : 4}
+              fill="none"
+              className="stroke-ink"
+              strokeWidth="1.5"
+            />
+          ) : (
+            <circle
+              key={p.day}
+              cx={x(i)}
+              cy={y(p.cents)}
+              r={i === pts.length - 1 || i === hover ? 4.5 : 2.5}
+              fill="#ECEDEE"
+            />
+          ),
+        )}
         {pts.map((p, i) =>
           i % Math.max(1, Math.ceil(pts.length / 6)) === 0 ? (
             <text
@@ -180,12 +193,23 @@ function Chart({ d }: { d: OfferDetailDTO }) {
                 : 'translate(14px, -50%)',
           }}
         >
-          <div className="text-muted">{dayBR(pts[hover].day)}</div>
+          <div className="text-muted">
+            {dayBR(pts[hover].day)}
+            {pts[hover].evento ? ` · ${pts[hover].evento}` : ''}
+          </div>
           <div className="font-mono tnum text-[13px] font-semibold text-num">
             {brl(pts[hover].cents)}
           </div>
           <div className="text-muted">{vs(pts[hover].cents)}</div>
         </div>
+      )}
+      {pts.some((p) => p.evento) && (
+        <p className="mt-1 text-xs text-muted">
+          ○ dia de promoção ({[...new Set(pts.map((p) => p.evento).filter(Boolean))].join(', ')})
+          {d.stats.medianaDe === 'fora-de-promocao'
+            ? '; a mediana conta só os dias fora de promoção'
+            : '; ainda sem 4 dias fora de promoção, a mediana conta todos'}
+        </p>
       )}
     </div>
   )
@@ -587,7 +611,9 @@ export function Detalhe({ id }: { id: number }) {
                       'text-gold-ink',
                     ],
                     [
-                      'Mediana de 30 dias',
+                      d.stats.medianaDe === 'fora-de-promocao'
+                        ? 'Mediana fora de promoção'
+                        : 'Mediana de 30 dias',
                       d.stats.medianCents ? brl(d.stats.medianCents) : '—',
                       null,
                     ],
@@ -645,6 +671,11 @@ export function Detalhe({ id }: { id: number }) {
                       >
                         <span role="cell" className="font-mono tnum">
                           {dayBR(r.day)}
+                          {r.evento && (
+                            <span className="ml-1.5 font-sans text-[11px] text-label">
+                              {r.evento}
+                            </span>
+                          )}
                         </span>
                         <span role="cell" className="font-mono tnum">
                           {brl(r.cents)}

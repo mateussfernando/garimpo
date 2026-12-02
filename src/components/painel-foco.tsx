@@ -216,8 +216,8 @@ export function PainelFoco({ id, now, version, onClose, onWatch, onDismiss }: { 
 
             <section aria-label="Quem postou" className="flex flex-col gap-1">
               <span className="text-[11px] uppercase tracking-[0.06em] text-label">Quem postou nas últimas 24 h</span>
-              {ready.heat.map((h) => (
-                <div key={h.source} className="flex justify-between gap-3 py-1 text-[13px]">
+              {ready.heat.map((h, i) => (
+                <div key={`${h.kind}:${h.source}:${h.at}:${i}`} className="flex justify-between gap-3 py-1 text-[13px]">
                   <span className="truncate">{h.source}</span>
                   <span className="flex-none font-mono text-xs text-muted">{ago(h.at, now)}</span>
                 </div>

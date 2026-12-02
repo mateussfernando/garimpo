@@ -51,7 +51,7 @@ function Section({
   )
 }
 
-function Chart({ d }: { d: OfferDetailDTO }) {
+export function Chart({ d }: { d: OfferDetailDTO }) {
   const [hover, setHover] = useState(-1)
   const pts = d.history
   const W = 720
@@ -96,7 +96,7 @@ function Chart({ d }: { d: OfferDetailDTO }) {
                 y={y(v) + 4}
                 textAnchor="end"
                 fontSize="11"
-                fill="#8E949C"
+                className="fill-label"
                 fontFamily="var(--font-geist-mono)"
               >
                 {Math.round(v / 100)}
@@ -151,7 +151,7 @@ function Chart({ d }: { d: OfferDetailDTO }) {
               cx={x(i)}
               cy={y(p.cents)}
               r={i === pts.length - 1 || i === hover ? 4.5 : 2.5}
-              fill="#ECEDEE"
+              className="fill-ink"
             />
           ),
         )}
@@ -163,7 +163,7 @@ function Chart({ d }: { d: OfferDetailDTO }) {
               y="228"
               textAnchor="middle"
               fontSize="11"
-              fill="#8E949C"
+              className="fill-label"
               fontFamily="var(--font-geist-mono)"
             >
               {dayBR(p.day)}
@@ -856,9 +856,9 @@ export function Detalhe({ id }: { id: number }) {
                   sub="Grupos e comunidades que postaram este produto nas últimas 24 h"
                 >
                   <ul className="flex flex-col divide-y divide-line">
-                    {d.heat.map((h) => (
+                    {d.heat.map((h, i) => (
                       <li
-                        key={h.source}
+                        key={`${h.kind}:${h.source}:${h.at}:${i}`}
                         className="flex items-center justify-between gap-3 py-2.5 text-sm"
                       >
                         <span className="flex min-w-0 flex-col">

@@ -227,6 +227,9 @@ model Offer {
   source           Source          @relation(fields: [sourceId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "offers_source_id_sources_id_fk")
 
   @@index([modelo], map: "offers_modelo_idx")
+  @@index([createdAt], map: "offers_created_at_idx")
+  @@index([verifyStatus, createdAt], map: "offers_verify_created_idx")
+  @@index([productId, createdAt], map: "offers_product_created_idx")
   @@map("offers")
 }
 
@@ -244,6 +247,8 @@ model PricePoint {
   observedAt     DateTime @default(now()) @map("observed_at") @db.Timestamptz(6)
   product        Product  @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "price_points_product_id_products_id_fk")
 
+  @@index([productId, observedAt], map: "price_points_product_observed_idx")
+  @@index([observedAt], map: "price_points_observed_at_idx")
   @@map("price_points")
 }
 

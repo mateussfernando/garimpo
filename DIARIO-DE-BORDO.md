@@ -24,6 +24,9 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 | Decisão | Detalhe |
 | --- | --- |
 | App pessoal em localhost | Só o usuário usa. Roda num PC só, com um banco só. |
+| Referência de preço sem Alvos (02/12) | O usuário não tem Alvos e não vai religar os do sistema. A referência de preço passa a vir do histórico (aprofundar) e da pesquisa de preço com IA, não da faixa dos Alvos. |
+| Pesquisa de preço com IA (02/12) | Aprovada: só nas ofertas que valem a pena e por um botão no Detalhe. O `claude -p` (Haiku, assinatura) usa só o WebSearch, com JáCotei, Zoom e Buscapé bloqueados; não abre páginas (a loja é conferida pelo leitor educado do worker). Muda a decisão de 23/11 "IA sem internet" só para essa tarefa. Ainda não implementada. |
+| FreeLLM na nota: adiado (02/12) | O usuário decidiu que agora não é o momento. O código (provedor `freellm`, `AI_ANALISE=freellm`, teste de qualidade `pnpm ia:avaliar`, 13 testes) ficou pronto na branch `freellm` (commit `3154558`), fora da main. Para retomar: passo a passo em `docs/ia-gratuita-e-pesquisa-de-preco.md`. |
 | Um PC só (10/11, 22:00) | O segundo PC (8 GB) como ajudante saiu do plano. Um PC faz tudo: Postgres, Escuta, coleta, verificação, IA e Vitrine. Substitui a decisão antiga "Dois PCs". |
 | Stack | Next.js 16.4 (App Router), TypeScript estrito, Tailwind v4, shadcn/ui, PostgreSQL com Drizzle, pg-boss, worker separado com tsx e tempo real por `pg_notify` e SSE. |
 | Preço | Total no cartão no maior número de parcelas sem juros, em centavos. Frete grátis em destaque. |
@@ -62,8 +65,10 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 - [ ] **API do Mercado Livre** (pedido do usuário, 29/11): a conta dele ainda não pode criar aplicações. Ele preenche o formulário do devcenter (aprovação em até 10 dias), cria a aplicação, cola as chaves no `.env` e roda `pnpm ml conectar` e `pnpm ml testar`. Depois, ligar a API na conferência das ofertas de lista do ML. Passo a passo em `docs/apis-lojas.md`.
 - [ ] **AliExpress** (API de afiliados, confirmada) e **Shopee** (Open API de afiliados, não confirmada): cadastros do usuário, em `docs/apis-lojas.md`. A Amazon (Creators API) pede 10 vendas em 30 dias; a Magalu não tem API para quem compra.
-- [ ] **FreeLLM na nota e pesquisa de preço com internet** (pedido do usuário, 02/12): ele instala o FreeLLMAPI e cria as chaves grátis; decidir se a pesquisa de preço do Claude pode usar a internet (WebSearch e WebFetch só nos domínios das lojas). Análise em `docs/ia-gratuita-e-pesquisa-de-preco.md`.
-- [ ] **Religar os Alvos do sistema** (pendente desde 23/11): sem eles, 84% das ofertas ficam sem preço de referência.
+- [ ] **FreeLLM na nota** (adiado em 02/12): o código está pronto na branch `freellm`. Para retomar, o usuário instala o FreeLLMAPI e cria as chaves grátis, e a branch é juntada à main depois do teste de qualidade. Análise em `docs/ia-gratuita-e-pesquisa-de-preco.md`.
+- [ ] **Pesquisa de preço com IA** (aprovada em 02/12, a implementar): botão no Detalhe e só nas ofertas que valem a pena; `claude -p` só com WebSearch.
+- [x] ~~Religar os Alvos do sistema~~ Decidido em 02/12: não religar (o usuário não tem Alvos); a referência vem do histórico e da pesquisa de preço com IA.
+- [ ] **Aprofundar o histórico de preço** (pedido do usuário, 02/12): ligar mais ofertas a um produto (hoje só as conferidas, 16%) e usar o menor preço visto em outras ofertas e lojas.
 - [ ] Nota: oferta sem conferência perde valor com a idade? Peso para o grupo de promoção? (sugestões em `docs/aprendizado-black-friday.md`, seções 3 e 5)
 - [ ] O usuário tem um segundo número para a Escuta?
 - [ ] Qual é o orçamento total de compras do dia 11? O design usa R$ 2.500 só como exemplo.
@@ -75,6 +80,15 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 - Design (canvas clicável): https://claude.ai/artifact/KpCmQB2sKdW9GvHR9Z7MD2
 
 ## Registro (mais recente primeiro)
+
+### 02/12/2026, 04:40 · Teste do `claude -p` na web, documento da análise da IA e FreeLLM guardado numa branch
+
+- **Documento de referência** (pedido do usuário, para outros projetos): "Análise da IA no Garimpo: Claude e Claude + agy", no Claude Docs (https://claude.ai/artifact/4w6GVj5ARxT1p9CkcB7LVb): contrato dos provedores, `claude -p` pela assinatura (flags, isolamento, leitura da resposta, freios), a análise de ofertas, como vira nota, o agy travado, os dois juntos, números de 7 dias e um checklist.
+- **O `claude -p` pesquisa preço na web? Sim.** Testado com o monitor Dell SE2726HG: só com WebSearch, 22 s, US$ 0,027 equivalentes, JSON válido com 7 fontes (preço típico R$ 1.099, cupom de R$ 825 não confirmado, mínimos contraditórios, confiança baixa). Com WebFetch e formato complexo, o Haiku errou o formato 4 vezes e entregou um JSON vazio. A trava de domínio do WebFetch funciona. Detalhes em `docs/ia-gratuita-e-pesquisa-de-preco.md`.
+- **Links pesquisados a pedido:** `market-price-tracker` é de mercado financeiro (cripto, ações); `product-price-monitor` (NousResearch) é uma receita para o agente Hermes, sem fonte de histórico. Nenhum entra.
+- **FreeLLM:** feito e testado (provedor `freellm` só com `fetch` e `zod`, `AI_ANALISE=freellm`, o freio de 5 h só nas pistas do Claude, o modelo que respondeu em `ai_usage`, `pnpm ia:avaliar` com 8 casos fixos e 13 testes), mas o usuário decidiu que agora não é o momento. O código ficou na branch `freellm` (commit `3154558`); a main voltou ao `248aa7e` e ganhou só as pesquisas, neste commit.
+- **Não rodou:** a linha de base do Haiku no teste de qualidade, porque a IA está pausada no Garimpo.
+- **Próximo passo:** a definir pelo usuário: Fase 2 (pesquisa de preço com IA e o botão) ou Fase 3 (histórico próprio mais fundo). Para retomar o FreeLLM: juntar a branch `freellm`, instalar o FreeLLMAPI e rodar `pnpm ia:avaliar claude freellm --vezes 3`.
 
 ### 02/12/2026 · Análise: FreeLLM na nota e pesquisa de preço na internet (nada implementado)
 

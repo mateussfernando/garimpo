@@ -1,5 +1,27 @@
 # FreeLLM na nota e pesquisa de preço na internet (02/12/2026)
 
+## Plano combinado (02/12)
+
+Decisões do usuário: não religar os Alvos (ele não tem Alvos); a referência de preço vem do histórico e da pesquisa
+com IA; pesquisa de preço só nas ofertas que valem a pena e por um botão. O FreeLLM foi adiado ("agora não é o
+momento"): o código ficou pronto e testado na branch `freellm`, fora da main.
+
+1. **FreeLLM na nota: adiado (02/12).** Na branch `freellm` (commit `3154558`): provedor `freellm` (sem biblioteca
+   nova), só na análise (`AI_ANALISE=freellm`, desligado por padrão; sem cota grátis, volta ao Claude/agy), teste de
+   qualidade `pnpm ia:avaliar` (casos fixos, 3 vezes cada, Haiku × modelos grátis) e 13 testes automáticos. Para
+   retomar: juntar a branch, instalar o FreeLLMAPI (passo a passo abaixo), rodar o teste e, se passar, escolher 2 ou 3
+   modelos e guardar o modelo em cada análise (migração pequena, com o ok do usuário).
+2. **Pesquisa de preço com IA.** Botão no Detalhe e automática só nas ofertas de nota alta, com limite por dia e
+   guardada por produto; `claude -p` só com WebSearch, formato plano, URL da loja conferida pelo leitor do worker.
+3. **Histórico próprio mais fundo.** Mais ofertas ligadas a um produto (hoje 16%) e o menor preço visto em outras
+   ofertas e lojas.
+4. **A IA estima, o código calcula a nota.** Vale com qualquer modelo; vira prioridade se o FreeLLM voltar e os modelos
+   grátis variarem muito.
+
+Pesquisas que não entram: `market-price-tracker` (mercado financeiro: cripto, ações, câmbio) e `product-price-monitor`
+(receita para o agente Hermes, sem fonte de histórico; dele ficam as regras: item exato, preço total, nunca sobrescrever
+o último preço bom com uma falha, alerta sem repetir).
+
 Análise de possibilidades pedida pelo usuário. **Nada implementado.** Divisão pedida por ele:
 - a **análise de cada oferta** (veredito e nota da IA, volume alto) passa para modelos grátis, pelo FreeLLMAPI;
 - a **pesquisa de preço** (histórico e preço em outras lojas, buscando na internet) fica com o Claude da conta dele.
@@ -43,21 +65,55 @@ estimado do produto, a confiança dessa estimativa e uma lista fixa de riscos (p
 preço "de" inflado, marca desconhecida, esgotado, com juros). O código calcula a nota a partir disso e das referências
 reais. Segue a regra "determinístico primeiro" e permite conferir depois se a estimativa bateu com o histórico.
 
-**Teste antes de trocar** (`pnpm ia:avaliar`, a fazer): os 16 casos da Black Friday mais uns 50, cada um 3 vezes, no
-Haiku e em cada modelo grátis candidato. Mede acerto e variação. Só entram os modelos que empatarem com o Haiku.
+**Teste antes de trocar** (`pnpm ia:avaliar`, pronto na branch `freellm` com 8 casos reais; dá para ampliar): cada caso
+3 vezes, no Haiku e em cada modelo grátis candidato. Mede acerto e variação. Só entram os modelos que empatarem com o Haiku.
 
 **Travas que continuam:** o modelo grátis não recebe ferramentas (não tem como agir por um post malicioso); o prompt
 leva só dados públicos da oferta (nunca nome de grupo nem Alvo de usuário); toda chamada passa por `worker/ai/budget.ts`.
 Alguns planos grátis podem usar o que recebem para treinar modelos: para ofertas públicas, aceitável. Uma conta por
 provedor (várias contas para somar cota fere os termos).
 
-**O que o usuário faz:**
-1. Instalar o FreeLLMAPI (app do Windows, ou Docker publicando a porta só em `127.0.0.1:3001`, nunca para a rede).
-2. Criar chaves grátis no Google AI Studio, no Groq, no Cerebras e no OpenRouter, e colar no painel do FreeLLMAPI.
-3. Pôr no `.env`, ele mesmo: `FREELLM_URL=http://localhost:3001/v1` e `FREELLM_API_KEY=freellmapi-...`.
+### Como instalar e ligar (Windows), para quando o FreeLLM voltar
 
-**O que o código ganha:** um provedor `freellm` em `worker/ai/providers/` (só `fetch` e `zod`, nenhuma biblioteca
-nova), a opção "FreeLLM na nota" no seletor da IA (as outras tarefas seguem no Claude/agy) e o registro do modelo.
+Os passos 1 a 6 valem em qualquer momento; os passos 7 e 8 usam o código da branch `freellm` (juntar à main antes).
+
+1. **Instale o app.** Pela Microsoft Store: https://apps.microsoft.com/detail/9PBN6G8K2B7F (assinado, atualiza sozinho).
+   Outra opção: `FreeLLMAPI-Setup-<versão>.exe` em https://github.com/tashfeenahmed/freellmapi/releases/latest (sem
+   assinatura: o Windows pede "Mais informações → Executar assim mesmo"). Não use o `curl ... | bash` do site: é para
+   Linux/Mac e precisa de Docker.
+2. **Não libere para a rede.** Se o app oferecer acesso pela rede (LAN), deixe desligado. O Garimpo só aceita o
+   roteador deste PC.
+3. **Crie as chaves grátis**, uma conta por provedor (várias contas para somar cota ferem os termos):
+   - Google AI Studio (Gemini): https://aistudio.google.com/apikey
+   - Groq: https://console.groq.com/keys
+   - Cerebras: https://cloud.cerebras.ai (menu API Keys)
+   - OpenRouter: https://openrouter.ai/keys
+4. **Cole cada chave no painel do FreeLLMAPI:** ícone na bandeja → Open Dashboard → página **Keys** (no app de Windows,
+   o painel abre em `http://127.0.0.1:31415`).
+5. **Copie o token do roteador:** ícone na bandeja → **Copy Key** (começa com `freellmapi-`).
+6. **No `.env` do Garimpo, você mesmo (nunca no chat):**
+   ```
+   FREELLM_URL=http://localhost:3001/v1
+   FREELLM_API_KEY=freellmapi-...
+   ```
+   Use o endereço da API que o painel mostrar (no Docker é `http://localhost:3001/v1`). Tem de ser `localhost` ou
+   `127.0.0.1`: outro endereço é recusado.
+7. **Rode o teste de qualidade** (com a IA do Garimpo em "Continuar", ou com `--mesmo-pausada`):
+   ```
+   pnpm ia:avaliar claude freellm --vezes 3
+   ```
+   Para cada provedor, mostra o acerto nos 8 casos, a variação de nota entre as rodadas e os modelos grátis que responderam.
+8. **Só se passar:** `AI_ANALISE=freellm` no `.env` e reiniciar o worker. Para fixar um modelo do catálogo:
+   `FREELLM_MODEL=<id>` (ex.: `gemini-2.5-flash`), ou `pnpm ia:avaliar freellm --modelo <id>` para testar antes.
+
+**Código pronto na branch `freellm` (fora da main desde 02/12):**
+- `worker/ai/providers/freellm.ts`: só `fetch` e `zod` (nenhuma biblioteca nova); só fala com o roteador deste PC; pede
+  JSON Schema e, se o modelo não aceitar, tenta em modo JSON com o esquema nas regras; temperatura 0; um 429 tira o
+  FreeLLM da escolha até o Retry-After (15 min sem ele); o modelo que respondeu (`X-Routed-Via`) vai para `ai_usage`.
+- `AI_ANALISE=freellm` (desligado por padrão): só a análise de cada oferta, com 3 pistas; sem token ou sem cota, volta à
+  escolha da tela. O freio da janela de 5 h agora vale só para as pistas do Claude.
+- `pnpm ia:avaliar`: os casos de `worker/ai/avaliacao.ts`, N rodadas por provedor, sem gravar análise.
+- Falta, com o ok do usuário: guardar o modelo em cada análise (`offer_analyses` e `nota_registro`, migração pequena).
 
 ## 2. Pesquisa de preço na internet com o Claude
 
@@ -87,6 +143,17 @@ nova), a opção "FreeLLM na nota" no seletor da IA (as outras tarefas seguem no
   análise da nota passa a receber esse preço como referência.
 - **Custo:** a busca traz muito texto, então cada pesquisa gasta bem mais da janela de 5 h do que uma análise comum.
   Respeita o freio de 85% e o botão Pausar. Medir no primeiro teste.
+
+**Testado em 02/12 (monitor Dell SE2726HG, R$ 1.099 na Amazon), com `claude -p` e o Haiku da assinatura:**
+
+| Tentativa | Ferramentas | Resultado | Tempo | Custo equivalente na API |
+| --- | --- | --- | --- | --- |
+| 1 | WebSearch + WebFetch só nos domínios das lojas | 2 buscas, já com JáCotei, Zoom e Buscapé em `blocked_domains`; as páginas de fora da lista (dell.com, site de notícia) foram negadas. Errou o formato 4 vezes e entregou um JSON vazio ("Teste") | 49 s | US$ 0,032 |
+| 2 | Só WebSearch, formato plano | 2 buscas, JSON válido: preço típico R$ 1.099 (12% abaixo de R$ 1.249 na Amazon), cupom de R$ 825,24 citado por notícias de 1 dia (não confirmado), menor recente de R$ 699 segundo um rastreador e contradito por outro (mínimo de R$ 999), confiança baixa e 7 fontes | 22 s | US$ 0,027 |
+
+A trava de domínio funciona: abrir `example.com` com a lista só da KaBuM foi negado. A janela de 5 h mostrou 26% antes e
+depois. **Decisão (02/12): só WebSearch.** A IA não abre páginas; a URL da loja que ela achar é conferida pelo leitor
+educado do worker. Formato plano, com tamanho máximo na conclusão, e resposta vazia ou de enfeite vira erro.
 
 **Opção B: busca feita pelo código.** O worker consulta uma API de busca (Tavily: 1.000 créditos grátis por mês;
 Brave: ~US$ 5 de crédito mensal), filtra os domínios e entrega os trechos à IA, que continua sem internet. Mais

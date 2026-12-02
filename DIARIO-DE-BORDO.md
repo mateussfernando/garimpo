@@ -62,6 +62,8 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 - [ ] **API do Mercado Livre** (pedido do usuário, 29/11): a conta dele ainda não pode criar aplicações. Ele preenche o formulário do devcenter (aprovação em até 10 dias), cria a aplicação, cola as chaves no `.env` e roda `pnpm ml conectar` e `pnpm ml testar`. Depois, ligar a API na conferência das ofertas de lista do ML. Passo a passo em `docs/apis-lojas.md`.
 - [ ] **AliExpress** (API de afiliados, confirmada) e **Shopee** (Open API de afiliados, não confirmada): cadastros do usuário, em `docs/apis-lojas.md`. A Amazon (Creators API) pede 10 vendas em 30 dias; a Magalu não tem API para quem compra.
+- [ ] **FreeLLM na nota e pesquisa de preço com internet** (pedido do usuário, 02/12): ele instala o FreeLLMAPI e cria as chaves grátis; decidir se a pesquisa de preço do Claude pode usar a internet (WebSearch e WebFetch só nos domínios das lojas). Análise em `docs/ia-gratuita-e-pesquisa-de-preco.md`.
+- [ ] **Religar os Alvos do sistema** (pendente desde 23/11): sem eles, 84% das ofertas ficam sem preço de referência.
 - [ ] Nota: oferta sem conferência perde valor com a idade? Peso para o grupo de promoção? (sugestões em `docs/aprendizado-black-friday.md`, seções 3 e 5)
 - [ ] O usuário tem um segundo número para a Escuta?
 - [ ] Qual é o orçamento total de compras do dia 11? O design usa R$ 2.500 só como exemplo.
@@ -73,6 +75,13 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 - Design (canvas clicável): https://claude.ai/artifact/KpCmQB2sKdW9GvHR9Z7MD2
 
 ## Registro (mais recente primeiro)
+
+### 02/12/2026 · Análise: FreeLLM na nota e pesquisa de preço na internet (nada implementado)
+
+- **Medido no banco local:** 84% das ofertas chegam à IA sem preço de referência e 59% dos resumos dizem "estimativa". Motivo principal: nenhum Alvo do sistema ligado (a conta admin ativa, id 5, tem os 10 desligados), então nenhuma oferta ganha faixa desde pelo menos 22/11. Mesmo produto e preço analisado de novo varia 17 pontos em média, e o veredito muda em 60% dos casos. O agy falhou em 51% das chamadas de análise.
+- **Feito:** `docs/ia-gratuita-e-pesquisa-de-preco.md`, com o FreeLLMAPI (o que é, volume, riscos, passo a passo), as fontes de histórico de preço e o que cada uma permite, o desenho da pesquisa de preço com o Claude e os plugins e conectores encontrados.
+- **Recomendação:** religar os Alvos do sistema; FreeLLM só na nota, com o modelo registrado em cada análise, 2 ou 3 modelos fixos e um teste de qualidade contra o Haiku; a IA estima e aponta riscos e o código calcula a nota; pesquisa de preço com o Claude (Haiku) só com WebSearch e WebFetch restrito aos domínios das lojas, em poucas ofertas por dia.
+- **Pendente (decisões do usuário):** religar os Alvos; instalar o FreeLLMAPI e criar as chaves grátis; liberar internet só para a pesquisa de preço (muda a decisão de 23/11 "IA do app sem internet").
 
 ### 29/11/2026, 02:30 · APIs oficiais das lojas: Mercado Livre pronto, esperando a aprovação
 

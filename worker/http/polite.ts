@@ -12,6 +12,10 @@ const ROBOTS_TTL = 24 * 60 * 60 * 1000;
 const PAUSE_STEPS = [60 * 60 * 1000, 6 * 60 * 60 * 1000, 24 * 60 * 60 * 1000];
 const DEFAULT_TTL = 10 * 60 * 1000;
 const MAX_BODY = 3 * 1024 * 1024;
+/** Teto do cache em memória do worker: evita acúmulo de páginas HTML de até 3 MB rodando dias seguidos. */
+const MAX_CACHE_ENTRIES = 300;
+const MAX_CACHE_BYTES = 50 * 1024 * 1024;
+const MAX_AUX_ENTRIES = 500;
 
 export type FetchResult = { url: string; status: number; body: string; location: string | null; retryAfter?: string | null };
 
@@ -47,8 +51,34 @@ const chains = new Map<string, Promise<unknown>>();
 const pausedUntil = new Map<string, number>();
 /** Quando cada domínio reclamou nas últimas 24 h. */
 const strikes = new Map<string, number[]>();
-const cache = new Map<string, { at: number; res: FetchResult }>();
+const cache = new Map<string, { at: number; ttl: number; bytes: number; res: FetchResult }>();
+let cacheBytes = 0;
 const robotsCache = new Map<string, { at: number; ttl: number; rules: RobotsRules }>();
+
+function deleteCacheKey(key: string) {
+  const old = cache.get(key);
+  if (!old) return;
+  cache.delete(key);
+  cacheBytes = Math.max(0, cacheBytes - old.bytes);
+}
+
+function pruneCache(now = Date.now(), maxEntries = MAX_CACHE_ENTRIES, maxBytes = MAX_CACHE_BYTES) {
+  for (const [k, v] of cache) {
+    if (now - v.at >= v.ttl) deleteCacheKey(k);
+  }
+  for (const k of cache.keys()) {
+    if (cache.size <= maxEntries && cacheBytes <= maxBytes) break;
+    deleteCacheKey(k);
+  }
+}
+
+function cacheSet(key: string, res: FetchResult, ttl: number, now = Date.now(), limits?: { maxEntries?: number; maxBytes?: number }) {
+  deleteCacheKey(key);
+  const bytes = res.body.length * 2;
+  cache.set(key, { at: now, ttl, bytes, res });
+  cacheBytes += bytes;
+  pruneCache(now, limits?.maxEntries ?? MAX_CACHE_ENTRIES, limits?.maxBytes ?? MAX_CACHE_BYTES);
+}
 
 type Rule = { allow: boolean; re: RegExp; len: number };
 type RobotsRules = { mode: "rules"; rules: Rule[] } | { mode: "allow-all" } | { mode: "deny-all" };
@@ -103,6 +133,16 @@ function pause(host: string, retryAfter: string | null): number {
   const step = PAUSE_STEPS[Math.min(recent.length, PAUSE_STEPS.length) - 1];
   const until = now + Math.max(step, retryAfterMs(retryAfter) ?? 0);
   pausedUntil.set(site, Math.max(until, pausedUntil.get(site) ?? 0));
+  if (pausedUntil.size > MAX_AUX_ENTRIES) {
+    for (const [k, u] of pausedUntil) if (u <= now) pausedUntil.delete(k);
+  }
+  if (strikes.size > MAX_AUX_ENTRIES) {
+    for (const [k, list] of strikes) {
+      const kept = list.filter((t) => now - t < 24 * 60 * 60 * 1000);
+      if (kept.length) strikes.set(k, kept);
+      else strikes.delete(k);
+    }
+  }
   onPause?.(site, pausedUntil.get(site)!);
   return pausedUntil.get(site)!;
 }
@@ -123,10 +163,19 @@ function schedule<T>(host: string, fn: () => Promise<T>): Promise<T> {
       try {
         return await fn();
       } finally {
-        nextAllowedAt.set(host, Date.now() + 5000 + Math.random() * 5000);
+        const now = Date.now();
+        nextAllowedAt.set(host, now + 5000 + Math.random() * 5000);
+        if (nextAllowedAt.size > MAX_AUX_ENTRIES) {
+          for (const [h, t] of nextAllowedAt) if (t <= now) nextAllowedAt.delete(h);
+        }
       }
     });
   chains.set(host, run);
+  // Quando a fila do host esvazia, solta a Promise do mapa para não acumular memória.
+  const release = () => {
+    if (chains.get(host) === run) chains.delete(host);
+  };
+  run.then(release, release);
   return run;
 }
 
@@ -215,7 +264,11 @@ async function robotsFor(origin: string, host: string): Promise<RobotsRules> {
     rules = { mode: "deny-all" };
     ttl = 10 * 60 * 1000;
   }
-  robotsCache.set(origin, { at: Date.now(), ttl, rules });
+  const now = Date.now();
+  robotsCache.set(origin, { at: now, ttl, rules });
+  if (robotsCache.size > MAX_AUX_ENTRIES) {
+    for (const [k, v] of robotsCache) if (now - v.at >= v.ttl) robotsCache.delete(k);
+  }
   return rules;
 }
 
@@ -246,15 +299,19 @@ export async function politeFetch(
   const redirect = opts.redirect ?? "follow";
   const key = redirect + " " + url;
   const ttl = opts.ttlMs ?? DEFAULT_TTL;
+  const now = Date.now();
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < ttl) return hit.res;
+  if (hit) {
+    if (now - hit.at < ttl) return hit.res;
+    if (now - hit.at >= hit.ttl) deleteCacheKey(key);
+  }
   if (!(await robotsAllows(url))) throw new RobotsError(url);
   const res = await schedule(host, () => rawFetch(url, redirect));
   // 429 (muitos pedidos), 403 (bloqueado) e 503 (sobrecarga ou desafio anti-robô): para tudo no domínio.
   if (res.status === 429 || res.status === 403 || res.status === 503) {
     throw new PausedError(siteOf(host), pause(host, res.retryAfter ?? null));
   }
-  cache.set(key, { at: Date.now(), res });
+  cacheSet(key, res, ttl);
   return res;
 }
 
@@ -295,4 +352,22 @@ export async function unshorten(url: string, maxHops = 5, opts: UnshortenOpts = 
 }
 
 // Usado só nos testes.
-export const __test = { parseRobots, siteOf, rawFetch };
+export const __test = {
+  parseRobots,
+  siteOf,
+  rawFetch,
+  schedule,
+  cacheSet,
+  pruneCache,
+  stats: () => ({ cacheSize: cache.size, cacheBytes, chainsSize: chains.size }),
+  clear: () => {
+    cache.clear();
+    cacheBytes = 0;
+    chains.clear();
+    nextAllowedAt.clear();
+    pausedUntil.clear();
+    strikes.clear();
+    robotsCache.clear();
+    coletaPausada = false;
+  },
+};

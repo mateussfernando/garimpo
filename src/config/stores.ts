@@ -158,6 +158,23 @@ export function productIdFor(store: Store, url: string): string | null {
   return path;
 }
 
+/**
+ * O anúncio exato que um link aponta, sem abrir nada (Fase 3, nível 1, 02/12): a loja e o ID do produto nela. Só para
+ * link direto de loja com leitor de ID próprio (ASIN da Amazon, número da KaBuM, MLB do Mercado Livre...). Encurtador,
+ * link de lista do afiliado e loja sem leitor de ID (onde o ID seria o caminho inteiro) dão null: na dúvida, não liga.
+ */
+export function anuncioDaLoja(url: string | null | undefined): { store: Store; pid: string } | null {
+  if (!url) return null;
+  try {
+    const store = storeForUrl(url);
+    if (!store?.productId || isShortener(url) || ehListaDeAfiliado(url)) return null;
+    const pid = store.productId(new URL(cleanUrl(url)));
+    return pid ? { store, pid } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function storeByName(name: string): Store | null {
   const n = name.toLowerCase();
   return (

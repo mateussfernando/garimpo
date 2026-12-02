@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STORES, decodeTrackingUrl, ehListaDeAfiliado, isLinkDeOutroSite, linkDaLojaNaPagina, productIdFor } from "./stores";
+import { STORES, anuncioDaLoja, decodeTrackingUrl, ehListaDeAfiliado, isLinkDeOutroSite, linkDaLojaNaPagina, productIdFor } from "./stores";
 
 const id = (slug: string, url: string) => productIdFor(STORES.find((s) => s.slug === slug)!, url);
 
@@ -26,6 +26,29 @@ describe("productIdFor", () => {
     expect(id("kabum", "https://www.kabum.com.br/promocao/CP115NAMB")).toBeNull();
     expect(id("carrefour", "https://www.carrefour.com.br/")).toBeNull();
     expect(id("carrefour", "https://www.carrefour.com.br/busca/monitor")).toBeNull();
+  });
+});
+
+describe("anuncioDaLoja (Fase 3, nível 1)", () => {
+  const anuncio = (url: string | null) => {
+    const a = anuncioDaLoja(url);
+    return a ? `${a.store.slug}:${a.pid}` : null;
+  };
+
+  it("link direto de loja com leitor de ID: a loja e o ID, sem os parâmetros de afiliado", () => {
+    expect(anuncio("https://www.amazon.com.br/Monitor-Dell-Se2726hg/dp/B0GGRHTZQ5?tag=afiliado-20&linkCode=ll1")).toBe("amazon:B0GGRHTZQ5");
+    expect(anuncio("https://www.kabum.com.br/produto/123456/monitor?awc=1")).toBe("kabum:123456");
+    expect(anuncio("https://produto.mercadolivre.com.br/MLB-4121229381-vodka-smirnoff-998ml-_JM")).toBe("mercadolivre:MLB4121229381");
+  });
+
+  it("na dúvida, não liga: encurtador, lista do afiliado, página que não é produto, loja sem leitor de ID, link vazio", () => {
+    expect(anuncio("https://amzn.to/3XyZabc")).toBeNull();
+    expect(anuncio("https://www.mercadolivre.com.br/social/garimpeiro?matt_tool=1")).toBeNull();
+    expect(anuncio("https://www.amazon.com.br/promotion/psp/A2NCD1UWMH34OW")).toBeNull();
+    expect(anuncio("https://www.fastshop.com.br/web/p/d/AP1234_PRD/iphone")).toBeNull();
+    expect(anuncio("https://t.me/grupo/123")).toBeNull();
+    expect(anuncio(null)).toBeNull();
+    expect(anuncio("não é link")).toBeNull();
   });
 });
 

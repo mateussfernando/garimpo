@@ -68,7 +68,7 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 - [ ] **FreeLLM na nota** (adiado em 02/12): o código está pronto na branch `freellm`. Para retomar, o usuário instala o FreeLLMAPI e cria as chaves grátis, e a branch é juntada à main depois do teste de qualidade. Análise em `docs/ia-gratuita-e-pesquisa-de-preco.md`.
 - [ ] **Pesquisa de preço com IA** (aprovada em 02/12, a implementar): botão no Detalhe e só nas ofertas que valem a pena; `claude -p` só com WebSearch.
 - [x] ~~Religar os Alvos do sistema~~ Decidido em 02/12: não religar (o usuário não tem Alvos); a referência vem do histórico e da pesquisa de preço com IA.
-- [ ] **Aprofundar o histórico de preço** (pedido do usuário, 02/12): ligar mais ofertas a um produto (hoje só as conferidas, 16%) e usar o menor preço visto em outras ofertas e lojas.
+- [ ] **Aprofundar o histórico de preço** (pedido do usuário, 02/12): nível 1 no ar (ligadas a produto de 16% para 37% na janela de 48 h); nível 2 medido, esperando o usuário conferir `docs/amostra-nivel2.md`; depois, ligar o nível 2, limpar os 6 produtos antigos errados e as "promoções anteriores". Detalhes em `docs/historico-proprio.md`.
 - [ ] Nota: oferta sem conferência perde valor com a idade? Peso para o grupo de promoção? (sugestões em `docs/aprendizado-black-friday.md`, seções 3 e 5)
 - [ ] O usuário tem um segundo número para a Escuta?
 - [ ] Qual é o orçamento total de compras do dia 11? O design usa R$ 2.500 só como exemplo.
@@ -80,6 +80,14 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 - Design (canvas clicável): https://claude.ai/artifact/KpCmQB2sKdW9GvHR9Z7MD2
 
 ## Registro (mais recente primeiro)
+
+### 02/12/2026, 06:00 · Fase 3, níveis 1 e 2: ofertas ligadas ao anúncio pelo link e o código do modelo medido
+
+- **Nível 1 (no ar):** a conferência liga a oferta ao anúncio da loja assim que o link diz qual é (`anuncioDaLoja` em `src/config/stores.ts`), mesmo sem ler o preço; antes, só ligava quando lia o preço. As ofertas antigas foram ligadas com `pnpm produtos:ligar --aplicar` (backup `garimpoi-20261202-0532-antes-ligar-produtos.dump`): 4.236 ofertas de 60 dias, 1.410 ganharam histórico conferido na hora, 2.386 notas refeitas. Na janela de 48 h, ofertas ligadas a produto de 16% para 37%, com histórico de 30 dias para a IA de 16% para 23%.
+- **Nível 2 (medido, não ligado):** `codigoDoModelo` e `especificacoesBatem` em `src/lib/modelo.ts`; `pnpm modelos:medir`. 26% das ofertas de 30 dias têm código; 667 códigos em 2+ lojas; 50 códigos com conflito ficam de fora; 2.281 ofertas da semana ganhariam preço conferido de outro anúncio. A amostra (`docs/amostra-nivel2.md`) tinha 42 de ~45 grupos certos; os erros viraram regra (placa-mãe por chipset, combo com "+", sensor de mouse). Risco conhecido: brinde sem a palavra "kit".
+- **Achado:** 6 "produtos" antigos (11/11) vieram de links que não eram produto e juntam 61 ofertas diferentes (ex.: produto 556). Limpeza pendente.
+- **Testes:** 11 novos (2 de lojas, 9 do código do modelo); 272 passando; `tsc` limpo. Detalhes em `docs/historico-proprio.md`.
+- **Próximo passo:** o usuário confere a amostra; depois, ligar o nível 2 (migração pequena com backup), limpar os 6 produtos e as "promoções anteriores".
 
 ### 02/12/2026, 04:40 · Teste do `claude -p` na web, documento da análise da IA e FreeLLM guardado numa branch
 

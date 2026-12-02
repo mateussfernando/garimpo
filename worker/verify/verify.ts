@@ -1,11 +1,11 @@
-import { STORES, cleanUrl, decodeTrackingUrl, ehListaDeAfiliado, isShortener, linkDaLojaNaPagina, productIdFor, storeForUrl } from "@/config/stores";
+import { STORES, anuncioDaLoja, cleanUrl, decodeTrackingUrl, ehListaDeAfiliado, isShortener, linkDaLojaNaPagina, productIdFor, storeForUrl } from "@/config/stores";
 import type { Offer } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { jsonOrNull, type OfferExtra } from "@/lib/db/types";
 import { ldProduct, meta, stripTags } from "../http/html";
 import { ColetaPausadaError, PausedError, RobotsError, isColetaPausada, politeFetch, unshorten } from "../http/polite";
 import { parseOfferText } from "../parse/parser";
-import { afterPriceChange, logEventParaDonos, notify, pendingOffers } from "../pipeline";
+import { afterPriceChange, logEventParaDonos, notify, pendingOffers, scoreOffer } from "../pipeline";
 import { adapterFor } from "./adapters";
 
 
@@ -114,6 +114,31 @@ async function markNotVerified(o: Offer, note: string) {
   await notify({ type: "offer", id: o.id });
 }
 
+/**
+ * Liga a oferta ao anúncio da loja assim que o link diz qual é (Fase 3, nível 1, 02/12), mesmo que a página não mostre o
+ * preço depois (robots.txt, 403, loja que monta o preço em JavaScript). Antes, só a conferência que lia o preço ligava, e
+ * 2.387 ofertas da semana com o ID no link ficavam sem produto. O preço da oferta continua o do post e não vira ponto do
+ * histórico; o histórico de preços conferidos que o anúncio já tiver passa a valer para ela (nota e IA).
+ */
+async function ligarAoAnuncio(o: Offer, storeSlug: string, pid: string, url: string): Promise<void> {
+  const prod = await prisma.product.upsert({
+    where: { store_storeProductId: { store: storeSlug, storeProductId: pid } },
+    create: { store: storeSlug, storeProductId: pid, canonicalUrl: url, title: o.title.slice(0, 300) },
+    update: {},
+    select: { id: true },
+  });
+  if (o.productId === prod.id) return;
+  await prisma.offer.update({ where: { id: o.id }, data: { productId: prod.id } });
+  // A nota pode ganhar o histórico do anúncio (o D).
+  await scoreOffer(o.id).catch((err) => console.warn(`[conferência] nota da oferta ${o.id} não refeita:`, (err as Error).message.slice(0, 120)));
+}
+
+/** O mesmo, a partir de um link que não deu para abrir: só quando o próprio link já diz a loja e o anúncio. */
+async function ligarPeloLink(o: Offer, url: string | null | undefined): Promise<void> {
+  const a = anuncioDaLoja(url);
+  if (a && !o.productId) await ligarAoAnuncio(o, a.store.slug, a.pid, cleanUrl(url!));
+}
+
 const inFlight = new Map<number, string>();
 
 /**
@@ -177,7 +202,10 @@ async function verifyInner(o: Offer) {
   const start = storeForUrl(decoded) && !isShortener(decoded) ? cleanUrl(decoded) : decoded;
   // Loja cujo robots.txt bloqueia quase toda página de produto: não gasta a fila abrindo o link curto à toa.
   const guess = storeForUrl(decoded) ?? (o.store ? STORES.find((s) => s.slug === o.store) ?? null : null);
-  if (guess && robotsSkip(guess.slug)) return markNotVerified(o, "o robots.txt da loja não permite (pulado sem abrir)");
+  if (guess && robotsSkip(guess.slug)) {
+    await ligarPeloLink(o, decoded);
+    return markNotVerified(o, "o robots.txt da loja não permite (pulado sem abrir)");
+  }
   try {
     const finalUrl = await seguirAteALoja(start);
     const store = storeForUrl(finalUrl);
@@ -203,6 +231,10 @@ async function verifyInner(o: Offer) {
     // A loja já é conhecida: grava antes de abrir a página. Se a loja pedir pausa ou o robots.txt barrar, a oferta
     // fica com a loja certa (e na Vitrine principal), só "não conferida", em vez de voltar a ser "loja desconhecida".
     if (o.store !== store.slug || o.url !== finalUrl) await prisma.offer.update({ where: { id: o.id }, data: { url: finalUrl, store: store.slug } });
+    // Com o ID no link, a oferta já fica ligada ao anúncio, mesmo que a página não mostre o preço (só loja com leitor de ID;
+    // nas outras, o "ID" seria o caminho, e só vira produto depois que a página mostrar um preço).
+    const anuncio = anuncioDaLoja(finalUrl);
+    if (anuncio) await ligarAoAnuncio(o, anuncio.store.slug, anuncio.pid, finalUrl);
     const page = await politeFetch(finalUrl);
     if (page.status >= 400) return markNotVerified(o, `a loja respondeu ${page.status}`);
 
@@ -300,14 +332,21 @@ async function verifyInner(o: Offer) {
   } catch (err) {
     // Coleta pausada pelo usuário: a oferta continua "conferindo" e é conferida quando a coleta voltar.
     if (err instanceof ColetaPausadaError) return;
-    if (err instanceof PausedError) return markNotVerified(o, err.message);
+    // Não deu para abrir: se o link já diz qual é o anúncio, a oferta fica ligada a ele mesmo assim.
+    const ligar = (url: string | null | undefined) => ligarPeloLink(o, url).catch(() => undefined);
+    if (err instanceof PausedError) {
+      await ligar(decoded);
+      return markNotVerified(o, err.message);
+    }
     if (err instanceof RobotsError) {
       const blocked = storeForUrl(err.url);
       if (blocked && !isShortener(err.url)) noteRobots(blocked.slug, false);
       // O link chegou numa loja conhecida que não deixa abrir a página: a oferta fica com a loja, só não conferida.
       if (blocked && !o.store) await prisma.offer.update({ where: { id: o.id }, data: { store: blocked.slug } });
+      await ligar(err.url);
       return markNotVerified(o, "o robots.txt da loja não permite");
     }
+    await ligar(decoded);
     return markNotVerified(o, `falhou: ${(err as Error).message.slice(0, 120)}`);
   }
 }

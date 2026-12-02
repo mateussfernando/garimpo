@@ -32,7 +32,9 @@
     "lojas:resolver": "tsx scripts/resolver-lojas.ts",
     "mcp": "tsx scripts/mcp.ts",
     "mcp:chave": "tsx scripts/mcp-chave.ts",
-    "ml": "tsx scripts/ml.ts"
+    "ml": "tsx scripts/ml.ts",
+    "produtos:ligar": "tsx scripts/produtos-ligar.ts",
+    "modelos:medir": "tsx scripts/modelos-medir.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

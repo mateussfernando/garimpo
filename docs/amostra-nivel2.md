@@ -1,0 +1,172 @@
+# Amostra do nível 2: 50 grupos em 2+ lojas (30 dias)
+
+Cada grupo junta ofertas pelo código do modelo. Marque os que juntam produtos diferentes.
+
+- [ ] **NP750XGJKG3BR** (?, amazon; 2 ofertas; sem preço conferido)
+    - ?: Notebook Samsung Galaxy Book4 Intel® Core™ i5-1335U (Até 4.6GHz), Windows 11, 8GB, 512GB S
+    - amazon: PRIME] Notebook Samsung Galaxy Book4 Intel® Core™ i5-1335U (Até 4.6GHz), Windows 11, 8GB, 
+- [ ] **NP750XGJKG5BR** (?, amazon; 6 ofertas; R$ 2.999 a R$ 2.999 conferido)
+    - ?: PRIME] Notebook Samsung Galaxy Book4 – Intel® i3-1315U, 8GB, 256GB SSD, UHD Graphics, 15.6
+    - amazon: Notebook Samsung Galaxy Book4 – Intel i3-1315U, 8Gb, 256Gb Ssd, Uhd Graphics, 15.6” Full H
+- [ ] **NP750XGJKG7BR** (?, mercadolivre; 6 ofertas; sem preço conferido)
+    - ?: Cartão MP] Notebook Samsung Galaxy Book4 Intel® U300 (1.20 GHz, até 4.4GHz, 8 MB L3 Cache)
+    - mercadolivre: Notebook Samsung Galaxy Book4 Intel® U300 (1.20 GHz, até 4.4GHz, 8 Mb L3 Cache), Windows 1
+- [ ] **A1A1MINI3D** (?, mercadolivre; 3 ofertas; sem preço conferido)
+    - ?: A1/a1mini3d Bmcu 370c Ams Lite Bmcu370c Recarga Excelente1
+    - mercadolivre: Carregador De Recarga A1/a1mini3d Bmcu 370c Ams Lite Rm
+- [ ] **MBSS1171** (?, mercadolivre; 4 ofertas; sem preço conferido)
+    - ?: Relógio Orient MBSS1171 Classic Masculino Quartzo
+    - mercadolivre: Relógio Orient MBSS1171 Classic Masculino Quartzo
+- [ ] **XG27ACS** (?, shopee, kabum, mercadolivre, pichau; 30 ofertas; R$ 1.153 a R$ 1.556 conferido)
+    - ?: Monitor Gamer Asus Rog Strix 27 Qhd 180Hz 1Ms Ips Displayport Hdmi E Usb C G Sync E Freesy
+    - shopee: Monitor Gamer Asus Rog Strix Xg27acs 27 Qhd 180Hz 1ms Fast
+    - kabum: Monitor Gamer Asus Rog Strix 27", Qhd, 180Hz, 1ms, Fast Ips Xg27acs
+- [ ] **PAS1600P** (amazon, mercadolivre, ?; 4 ofertas; R$ 130 a R$ 130 conferido)
+    - amazon: Aspirador de Pó Philco Vertical 2 em 1 1450w Preto Pas1600p - 220
+    - mercadolivre: Philco Ciclone PAS1600P 1.5L preto 1450W 110
+    - ?: Aspirador de Pó Philco Vertical 2 em 1 1450w Preto Pas1600p - 127v
+- [ ] **NP750XGKLG5BR** (mercadolivre, aliexpress, ?; 8 ofertas; sem preço conferido)
+    - mercadolivre: Notebook Samsung Galaxy Book4 – Intel Core 3 100U, 8Gb Ram, 256Gb Ssd, 15.6″ Full Hd Ips, 
+    - aliexpress: Notebook Samsung Galaxy Book4 NP750XGK-LG5BR Intel Core 3 8GB RAM 256GB SSD 15,6" Full HD 
+    - ?: Notebook Samsung Galaxy Book4 – Intel® Core 3 100U, 8GB RAM, 256GB SSD, 15.6″ Full HD IPS,
+- [ ] **PAS4000V** (amazon, ?; 2 ofertas; R$ 190 a R$ 190 conferido)
+    - amazon: Philco Aspirador Pó Vertical Power Clean 2000W PAS4000V 220V
+    - ?: Philco PAS4000V aspirador de pó cor preto 127 V
+- [ ] **RMWCB03RBW** (?, terabyte; 2 ofertas; sem preço conferido)
+    - ?: Water Cooler Rise Mode Black, Rainbow, 360mm, Intel-AMD, Preto, RM-WCB-03-RBW
+    - terabyte: Water Cooler Rise Mode Black, Rainbow, 360mm, Intel-AMD, Preto, RM-WCB-03-RBW
+- [ ] **LS27HG400ELMZD** (?, mercadolivre; 7 ofertas; sem preço conferido)
+    - ?: BAIXOU] Samsung Monitor Odyssey G4 27″, 300Hz, FHD, Fast IPS, 1ms, HDR10, G-sync, FreeSync
+    - mercadolivre: Samsung Monitor Odyssey G4 27″, 300Hz, Fhd, Fast Ips, 1ms, Hdr10, G-sync, FreeSync, Dp, Hd
+- [ ] **SO00010** (?, amazon; 2 ofertas; sem preço conferido)
+    - ?: Playstation 5 So00010 825gb Controle Sem Fio Fc 24 Ea Sports Sony Branco
+    - amazon: Por R$ 4.284,00: Playstation 5 So00010 Sony Branco
+- [ ] **WDS100T3G0C00AZL0** (?, kabum; 4 ofertas; R$ 471 a R$ 471 conferido)
+    - ?: SSD WD Green Sn350, 1TB, M.2 2280 Nvme, 3200Mb/s, 2.500Mb/s Wds100t3g0c-00azl0
+    - kabum: SSD WD Green Sn350, 1TB, M.2 2280 Nvme, 3200Mb/s, 2.500Mb/s - Wds100t3g0c-00azl0
+- [ ] **750STEADY** (amazon, ?, kabum, shopee, magalu; 50 ofertas; R$ 195 a R$ 256 conferido)
+    - amazon: Fonte MACH1 Steady, 750W, 80 Plus Bronze, PFC Ativo, Preto - 750Steady
+    - ?: Fonte MACH1 Steady, 750W, 80 Plus Bronze, PFC Ativo, Preto 750Steady
+    - kabum: Fonte Mach1 Steady 750W 80 Plus Bronze Pfc Ativo Preto 750Steady
+- [ ] **HVH2002D** (amazon, kabum; 3 ofertas; R$ 130 a R$ 200 conferido)
+    - amazon: Havit Headphone Fone de Ouvido, Gamer, com Microfone, HV-H2002D Cor Vermelho e Branco por 
+    - kabum: Headset Gamer Havit, Drivers 53mm, Microfone Plugável, 3.5mm, PC, PS4, XBOX ONE, Preto - H
+- [ ] **HVH2232D** (amazon, ?; 6 ofertas; R$ 59 a R$ 60 conferido)
+    - amazon: Headphone Fone de Ouvido Havit HV-H2232d, Gamer, Iluminação RGB, com Microfone | PIX
+    - ?: Headphone Fone de Ouvido Havit Gamer, Iluminação RGB, com Microfone, Falante de 50mm, Cone
+- [ ] **UMHX3AA005** (magalu, ?; 2 ofertas; sem preço conferido)
+    - magalu: Monitor Gamer Acer Nitro Series KG273 G0bi 27" Full HD 120Hz IPS 1ms HDMI UM.HX3AA.005
+    - ?: Monitor Gamer Acer Nitro Series KG273 G0bi 27" Full HD 120Hz IPS 1ms HDMI UM.HX3AA.005 - M
+- [ ] **83MM0004BO** (aliexpress, ?; 3 ofertas; sem preço conferido)
+    - aliexpress: Notebook Lenovo IdeaPad Slim 3 83MM0004BO AMD Ryzen 7 8GB RAM 512GB SSD 15,3" Windows 11
+    - ?: Notebook Lenovo IdeaPad Slim 3 – AMD Ryzen 7 7735HS 8GB RAM 512GB SSD 15,3 FHD IPS Windows
+- [ ] **24G411A** (amazon, ?; 9 ofertas; R$ 492 a R$ 579 conferido)
+    - amazon: Lg Ultragear Monitor Gamer 24" Ips 144hz (o/c) 1ms (mbr) Full Hd (1920x1080) Hdr10 Nvidia 
+    - ?: LG UltraGear Monitor Gamer 24" IPS 144Hz (O/C) 1ms (MBR) Full HD (1920x1080) HDR10 NVIDIA 
+- [ ] **24GS60F** (shopee, ?, mercadolivre, amazon; 40 ofertas; R$ 529 a R$ 779 conferido)
+    - shopee: Monitor LG UltraGear G4 24'' 24GS60F
+    - ?: Monitor Lg UltraGear G4 24'' 24Gs60f
+    - mercadolivre: Monitor Gamer LG UltraGear 24”IPS Full HD 180Hz 1ms (GtG) NVIDIA G-SYNC AMD FreeSync HDR10
+- [ ] **24U411B** (mercadolivre, ?; 37 ofertas; sem preço conferido)
+    - mercadolivre: Monitor LG FHD Gamer & Office com telaIPS 24”, 1ms (MBR), 144Hz nativo, FreeSync, HDR10, s
+    - ?: Monitor LG FHD Gamer & Office 24”, IPS, 1ms (MBR), 144Hz nativo, FreeSync, HDR10, sRGB, Mo
+- [ ] **PG27FFS1A** (?, mercadolivre; 2 ofertas; sem preço conferido)
+    - ?: Monitor Gamer ASRock PG27FFS1A 27" IPS 240Hz 1ms
+    - mercadolivre: Por R$ 779,00: Monitor Gamer ASRock PG27FFS1A 240Hz
+- [ ] **DA15C5210HA30** (?, kabum; 10 ofertas; R$ 7.529 a R$ 7.529 conferido)
+    - ?: Notebook Gamer Alienware 15 – Intel Core 5 210H, RTX 4050 6GB, 8GB RAM, 512GB SSD, 15,3″ F
+    - kabum: 15% OFF Notebook Gamer Dell Alienware 15, Intel Core i5, 8GB RAM, SSD 512GB, 15.3" WUXGA, 
+- [ ] **24B30HM2** (?, shopee, fastshop, waz; 8 ofertas; R$ 485 a R$ 540 conferido)
+    - ?: Monitor AOC 23,8" 100Hz 1ms Gaming HDMI 24B30HM2
+    - shopee: MONITOR GAMER AOC 23,8 LED FHD 100HZ 24B30HM2 PRETO
+    - fastshop: Monitor Aoc 23.8" 24B30Hm2 100Hz 1Ms
+- [ ] **25G523B** (?, amazon, magalu, kabum; 69 ofertas; R$ 545 a R$ 833 conferido)
+    - ?: Monitor LG UltraGear -Tela IPS de 25”, 200Hz, 1ms (GtG), NVIDIA G-SYNC e AMD FreeSync Prem
+    - amazon: Monitor Lg Ultragear -tela Ips De 25”, 200hz, 1ms (gtg), Nvidia G-sync E Amd Freesync Prem
+    - magalu: Monitor LG UltraGear Tela IPS de 25” 200Hz 1ms NVIDIA G-SYNC AMD FreeSync Premium 25G523B
+- [ ] **NV7000T** (?, shopee; 2 ofertas; sem preço conferido)
+    - ?: SSD NETAC PCIE 4.0x4 1Tb Modelo NV-7000t
+    - shopee: Por R$ 779,55: NETAC PCIE 4.0x4 Modelo NV-7000t
+- [ ] **9S63BC31T004** (shopee, ?; 9 ofertas; sem preço conferido)
+    - shopee: Monitor Gamer Curvo MSI MAG 242C, 23.6'', Full HD, 180Hz 9S6-3BC31T-004
+    - ?: Monitor Gamer MSI MAG 242C, 23.6'', Full HD, 180Hz - 9S6-3BC31T-004
+- [ ] **27G411B** (?, mercadolivre, amazon, kabum, shopee; 51 ofertas; R$ 569 a R$ 778 conferido)
+    - ?: Por R$ 646: Monitor Gamer LG UltraGear 27G411B, 144Hz, 1ms, FHD, G-SYNC, FreeSync
+    - mercadolivre: Monitor Gamer LG UltraGear 27" IPS, 144Hz Nativo, 1ms, Full HD, HDR10, NVIDIA G-SYNC, AMD 
+    - amazon: LG UltraGear Monitor Gamer 27" IPS, 144Hz Nativo, 1ms (MBR), Full HD (1920x1080), HDR10, N
+- [ ] **27G440A** (?, amazon; 16 ofertas; R$ 899 a R$ 1.080 conferido)
+    - ?: LG UltraGear Monitor Gamer 27" IPS 240Hz 1ms (GtG) Full HD (1920x1080) sRGB 99% HDMI 2.0 N
+    - amazon: LG UltraGear Monitor Gamer 27" IPS 240Hz 1ms (GtG) Full HD (1920x1080) sRGB 99% HDMI 2.0 N
+- [ ] **27G523B** (amazon, mercadolivre, ?; 53 ofertas; R$ 679 a R$ 960 conferido)
+    - amazon: LG UltraGear Monitor Gamer 27" IPS 200Hz, 1ms (GtG), Full HD (1920x1080), HDR10, NVIDIA G-
+    - mercadolivre: LG UltraGear Monitor Gamer 27" IPS 200Hz, 1ms (GtG), Full HD (1920x1080), HDR10, NVIDIA G-
+    - ?: PRIME] Monitor Gamer LG UltraGear™ -Tela IPS de 27”, FHD, 200Hz, 1ms (GtG), NVIDIA G-SYNC 
+- [ ] **27G550B** (amazon, ?; 21 ofertas; R$ 961 a R$ 1.349 conferido)
+    - amazon: Monitor LG UltraGear, Tela IPS FHD de 27”, 300Hz, 1ms (GtG), sRGB, NVIDIA G-Sync, AMD Free
+    - ?: Monitor LG UltraGear, Tela IPS FHD de 27”, 300Hz, 1ms (GtG), sRGB, NVIDIA G-Sync, AMD Free
+- [ ] **EBL1000** (mercadolivre, ?, amazon; 6 ofertas; R$ 119 a R$ 150 conferido)
+    - mercadolivre: Liquidificador Electrolux Efficient Ebl1000 Triforce 2.7l 5 Velocidades Cinza
+    - ?: Por R$ 119: Liquidificador Electrolux 1000W 2.7L TriForce 5 Velocidades EBL1000
+    - amazon: Liquidificador Electrolux 1000W 2,7L Efficient com TriForce 5 Velocidades Cinza EBL1000 22
+- [ ] **OLED55C6PSA** (?, amazon; 3 ofertas; sem preço conferido)
+    - ?: BAIXOU] Smart TV 4K LG OLED 55″ C6 Evo AI 165 Hz com Processador AI Alpha 11 Ger3, AI Hub,
+    - amazon: Smart TV 4K LG OLED 55″ C6 Evo AI 165 Hz com Processador AI Alpha 11 Ger3, AI Hub, G-SYNC 
+- [ ] **27U711B** (?, shopee, mercadolivre; 32 ofertas; R$ 971 a R$ 971 conferido)
+    - ?: Monitor LG UltraFine™ U711 UHD 4K 27″, IPS, HDR10, 90% DCI-P3, Dual Controller, HDMI, Disp
+    - shopee: Monitor LG UltraFine 27" 4K UHD IPS - 27U711B
+    - mercadolivre: Monitor LG UltraFine - Tela IPS de 27” 4K UHD , HDR10 & DCI-P3 90% , 60Hz, 5ms (GtG), Supe
+- [ ] **32GN600B** (?, mercadolivre; 15 ofertas; sem preço conferido)
+    - ?: Monitor Gamer LG UltraGear 32 LED, 165 Hz, QHD, 1ms, HDMI/DisplayPort, 95% sRGB, FreeSync 
+    - mercadolivre: Monitor Gamer Lg UltraGear 32 Led, 165 Hz, Qhd, 1ms, Hdmi/DisplayPort, 95% sRGB, FreeSync 
+- [ ] **24G411AB** (amazon, ?, mercadolivre, kabum; 60 ofertas; R$ 492 a R$ 722 conferido)
+    - amazon: Monitor LG UltraGear G4 24'' 24G411A-B
+    - ?: Monitor LG UltraGear™ 24G411A-B 24",FHD, 144Hz IPS , 1ms (MBR), NVIDIA G-SYNC, AMD FreeSyn
+    - mercadolivre: Monitor LG UltraGear 24", FHD, 144Hz, 1ms, NVIDIA G-SYNC, AMD FreeSync, HDR10 - 24G411A-B 
+- [ ] **75A400M** (aliexpress, ?; 5 ofertas; R$ 5.449 a R$ 5.449 conferido)
+    - aliexpress: Por R$ 5.449: Smart TV 75" TCL 4K UHD Mini LED 75A400M Google TV 2026
+    - ?: Smart TV 75" TCL 4K UHD Mini LED 75A400M Google TV 2026 por R$5.729,05
+- [ ] **24G50F57** (?, mercadolivre, magalu, shopee; 29 ofertas; sem preço conferido)
+    - ?: Monitor Gamer Aoc 23,8" Full Hd 144Hz Agon G50 Ips 0,5ms 24G50f/57 Hdmi DisplayPort G-Sync
+    - mercadolivre: Monitor Gamer AOC 23,8" Full HD 144Hz Agon G50 IPS 0,5ms 24G50F/57 HDMI DisplayPort G-Sync
+    - magalu: Monitor Gamer AOC 23,8" Full HD 144Hz Agon G50 IPS 0,5ms 24G50F/57 HDMI DisplayPort G-Sync
+- [ ] **75NU855** (?, mercadolivre; 11 ofertas; sem preço conferido)
+    - ?: Smart TV LG LED 75" 75NU855 4K Ultra HD NANO AI Magic Webos 26 HDR10 Bluetooth Wi-Fi Googl
+    - mercadolivre: Smart TV LG LED 75" 75NU855 4K Ultra HD NANO AI Magic Webos 26 HDR10
+- [ ] **25G523BBAWZM** (?, shopee, magalu; 16 ofertas; sem preço conferido)
+    - ?: Monitor Gamer LG 25G523B-B.AWZM 25" Full HD Preto UltraGear Bivolt
+    - shopee: Monitor Gamer Lg 25G523b-B.Awzm 25" Full Hd Preto UltraGear Bivolt
+    - magalu: APP MAGALU Monitor Gamer LG 25G523B-B.AWZM 25" Full HD Preto UltraGear Bivolt
+- [ ] **24GS60FB** (shopee, amazon, ?; 27 ofertas; R$ 529 a R$ 699 conferido)
+    - shopee: Monitor Gamer LG Ultragear 24 Full HD 180Hz 1MS HDMI DP IPS HDR Freesync G-Sync Preto - 24
+    - amazon: [Regional] Monitor Gamer Lg Ultragear 24” Ips, Full Hd, 180hz, 1ms (gtg), Hdmi, Displaypor
+    - ?: PREÇÃO] [PRIME] Monitor Gamer LG UltraGear 24″ Full HD, IPS, 180Hz, 1ms, DisplayPort e HDM
+- [ ] **SDSSDA3N1T00G26** (mercadolivre, amazon; 7 ofertas; sem preço conferido)
+    - mercadolivre: Ssd M.2 Nvme 1Tb Sandisk Plus Sdssda3n-1t00-g26 3200mbps
+    - amazon: Por R$ 794,00: Nvme Sandisk Plus Sdssda3n-1t00-g26 3200mbps
+- [ ] **ASX98MNLG** (magalu, ?, shopee; 11 ofertas; sem preço conferido)
+    - magalu: Teclado Mecânico Gamer Attack Shark X98, Layout 98 Teclas, RGB, Moonlight, Cinza/Branco - 
+    - ?: Teclado Mecânico Gamer Attack Shark X98, Layout 98 Teclas, RGB, Moonlight, Cinza/Branco AS
+    - shopee: Teclado Mecânico Gamer Attack Shark X98, Layout 98 Teclas, Rgb, Moonlight, Cinza/Branco As
+- [ ] **VCG5060T8DFXPB1** (?, kabum; 8 ofertas; R$ 4.444 a R$ 4.444 conferido)
+    - ?: Placa De Video Pny RTX 5060 Ti Oc Nvidia Geforce 8GB Gddr7 Dual Fan Ray Tracing Dlss 4 Vcg
+    - kabum: Placa De Video Nvidia Pny RTX 5060 Ti 8GB Gddr7 128Bits Dual Fan Oc Pny Vcg5060T8Dfxpb1 O
+- [ ] **AFON12LBG** (?, mercadolivre; 4 ofertas; sem preço conferido)
+    - ?: Fritadeira Elétrica AFON-12L-BG Forno Oven 12 Litros Preto Mondial
+    - mercadolivre: Fritadeira Elétrica AFON-12L-BG Forno Oven 12 Litros Preto Mondial
+- [ ] **AFON12LBI** (mercadolivre, shopee; 9 ofertas; sem preço conferido)
+    - mercadolivre: Fritadeira Air Fryer Forno Oven 12L Mondial 2000W Afon-12L-Bi 110V
+    - shopee: Air Fryer Mondial Forno Oven AFON-12L-BI Preto e Inox 12L
+- [ ] **100100002235WOF** (?, kabum, shopee; 9 ofertas; R$ 1.783 a R$ 2.039 conferido)
+    - ?: BAIXOU] Processador AMD Ryzen 7 7700X3D, 4.0GHz (4.5GHz Max Turbo), Cache 104MB, 8 Núcleos
+    - kabum: Processador AMD Ryzen 7 7700X3D, 4.0GHz (4.5GHz Max Turbo), Cache 104MB, 8 Núcleos, 16 Thr
+    - shopee: Processador AMD Ryzen 7 7700X3D, 4.0GHz, 4.5GHz Turbo, 8 Núcleos, 16 Threads, AM5, Vídeo I
+- [ ] **TGTSHRCRD01** (shopee, pichau; 2 ofertas; R$ 95 a R$ 95 conferido)
+    - shopee: Teclado Mecanico TGT Sherman V3 C1, Rainbow, ABNT2, Switch Vermelho, Preto, TGT-SHRC-RD01
+    - pichau: Teclado Mecanico TGT Sherman V3 C1, Rainbow, ABNT2, Switch Vermelho, Preto, TGT-SHRC-RD01
+- [ ] **LS32H5000FGXZD** (shopee, mercadolivre, amazon; 7 ofertas; R$ 880 a R$ 880 conferido)
+    - shopee: Smart Tv Monitor Hd 32" Samsung Ls32h5000fgxzd Preta
+    - mercadolivre: Smart Tv Samsung 32 Ls32h5000fgxzd Hd Led Wifi Hdmi 110/220v
+    - amazon: SMART TV SAMSUNG LED 32" HD LS32H5000FGXZD 2025 PLATAFORMA TIZEN BIVOLT
+- [ ] **83NU0000BR** (amazon, ?; 6 ofertas; R$ 2.529 a R$ 2.529 conferido)
+    - amazon: Notebook Lenovo IdeaPad Slim 3 15Iru10 Intel Core 3-100U, 8Gb, 256Gb Ssd, 15.3″ Fhd+ Ips, 
+    - ?: PRIME] Notebook Lenovo IdeaPad Slim 3 15IRU10 – Intel Core 3-100U, 8GB, 256GB SSD, 15.3″ F

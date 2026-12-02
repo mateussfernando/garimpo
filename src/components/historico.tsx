@@ -1,6 +1,7 @@
 "use client";
 
 import { MIN_DIAS_SELO } from "@/lib/historico";
+import type { ReferenciaModelo } from "@/lib/modelo";
 import type { OfferDTO } from "@/lib/offers";
 import { Badge, brl } from "./shell";
 
@@ -39,8 +40,40 @@ export function SelosHistorico({ o }: { o: Parte }) {
   return null;
 }
 
+/**
+ * "Mesmo modelo em outras lojas" (Fase 3, nível 2): preços conferidos de outros anúncios com o mesmo código do fabricante,
+ * cartão e Pix separados, com a origem dita e um exemplo para conferir se é a mesma versão.
+ */
+function MesmoModelo({ m }: { m: ReferenciaModelo }) {
+  return (
+    <div className="flex flex-col gap-2 border-t border-card-line pt-3" aria-label="Mesmo modelo em outras lojas">
+      <span className="text-[11px] uppercase tracking-[0.06em] text-label">Mesmo modelo em outras lojas</span>
+      {m.cartao && (
+        <p className="flex flex-wrap justify-between gap-x-3">
+          <span className="text-muted">No cartão: menor · mediana</span>
+          <span className="font-mono tnum">
+            {brl(m.cartao.menorCents)} ({m.cartao.menorLoja}) · {brl(m.cartao.medianaCents)}
+          </span>
+        </p>
+      )}
+      {m.pix && (
+        <p className="flex flex-wrap justify-between gap-x-3">
+          <span className="text-muted">No Pix: menor · mediana</span>
+          <span className="font-mono tnum">
+            {brl(m.pix.menorCents)} ({m.pix.menorLoja}) · {brl(m.pix.medianaCents)}
+          </span>
+        </p>
+      )}
+      <p className="text-xs text-muted">
+        {m.pontos} preços conferidos em {m.lojas.join(", ")} nos últimos 30 dias, juntados pelo código do modelo {m.codigo}. Confira se é a mesma versão
+        {m.exemplo ? `: "${m.exemplo.titulo}" (${m.exemplo.loja})` : ""}.
+      </p>
+    </div>
+  );
+}
+
 /** Bloco "Histórico de preço" do Detalhe e do painel: os números, a fonte e o link para ver o gráfico em outro site. */
-export function HistoricoBloco({ o }: { o: Pick<OfferDTO, "historico" | "refPromobit" | "title" | "curtidas"> }) {
+export function HistoricoBloco({ o, modelo = null }: { o: Pick<OfferDTO, "historico" | "refPromobit" | "title" | "curtidas">; modelo?: ReferenciaModelo | null }) {
   const h = o.historico;
   const busca = `https://www.google.com/search?q=${encodeURIComponent(`histórico de preço ${o.title}`.slice(0, 160))}`;
   return (
@@ -84,8 +117,13 @@ export function HistoricoBloco({ o }: { o: Pick<OfferDTO, "historico" | "refProm
           )}
         </>
       ) : (
-        <p className="text-muted">Sem histórico: o app ainda não viu este produto em dias suficientes (precisa de 4 dias com preço da loja).</p>
+        <p className="text-muted">
+          {modelo
+            ? "Sem histórico deste anúncio ainda (precisa de 4 dias com preço da loja), mas há preços do mesmo modelo em outras lojas."
+            : "Sem histórico: o app ainda não viu este produto em dias suficientes (precisa de 4 dias com preço da loja)."}
+        </p>
       )}
+      {modelo && <MesmoModelo m={modelo} />}
       {o.refPromobit && (
         <p className="flex flex-wrap justify-between gap-x-3">
           <span className="text-muted">Referência do Promobit (mín · máx)</span>

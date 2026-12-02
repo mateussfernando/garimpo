@@ -389,7 +389,7 @@ export function Detalhe({ id }: { id: number }) {
                   {d.offer.interest === true && (
                     <Badge tone="bad">Com juros</Badge>
                   )}
-                  {d.stats.points < 5 && d.offer.historico == null && d.offer.refPromobit == null && (
+                  {d.stats.points < 5 && d.offer.historico == null && d.offer.refPromobit == null && d.modelo == null && (
                     <Badge tone="neutral">Sem histórico</Badge>
                   )}
                   {d.stats.minPrevCents != null &&
@@ -678,7 +678,7 @@ export function Detalhe({ id }: { id: number }) {
                     pecas={{ historico: d.offer.historico != null || d.offer.refPromobit != null, conferida: d.offer.verifyStatus === 'verificado', mercado: d.parts?.A != null }}
                   />
                   <VotoNota offerId={d.offer.id} nota={d.offer.nota} pref={pref} />
-                  <HistoricoBloco o={d.offer} />
+                  <HistoricoBloco o={d.offer} modelo={d.modelo} />
                   {d.parts ? (
                     <div className="flex flex-col gap-4">
                       {(['D', 'A', 'C', 'F'] as const).map((k) => {

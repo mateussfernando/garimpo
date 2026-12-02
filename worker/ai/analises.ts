@@ -16,6 +16,7 @@ import { AI_AUTO_STOP_PCT } from "@/lib/ai-usage";
 import { prisma } from "@/lib/db/prisma";
 import { NA_VITRINE, asJson, type OfferExtra } from "@/lib/db/types";
 import { notaDePartes, type Partes } from "@/lib/nota-algoritmo";
+import { referenciasDoModelo } from "@/lib/modelo-db";
 import { DIA, HORA, atras } from "@/lib/tempo";
 import { normalize } from "@/lib/money";
 import { median, mercadoDe } from "../match/alvos";
@@ -55,6 +56,8 @@ export const SYSTEM = [
   "linkDeLista verdadeiro: o link do post abre a lista do grupo, não o produto, e o preço não tem como ser conferido. Confiança no máximo média.",
   "precoAnunciadoNoPostCents: o post anunciou esse preço, quase sempre com cupom no Pix, e a loja mostra os outros preços sem o cupom. Com cupom e até 35% abaixo do Pix da loja, julgue pelo preço anunciado e diga 'com o cupom'. Sem cupom ou mais longe que isso, o preço do post não vale mais: julgue pelo da loja.",
   "loja 'desconhecida' quer dizer que o app ainda não identificou a loja, não que ela é suspeita.",
+  // Fase 3, nível 2 (02/12): a referência do mesmo modelo em outras lojas (src/lib/modelo.ts).
+  "mesmoModeloOutrasLojas: preços conferidos nas próprias lojas, nos últimos 30 dias, de outros anúncios com o mesmo código de modelo do fabricante; cartão e Pix vêm separados. É a referência de mercado mais forte depois do historico30d do próprio anúncio: compare cartão com cartão e Pix com Pix, e com ela a confiança pode ser média ou alta. Leia exemploDeOutraLoja: se parecer outra versão (kit, brinde, capacidade ou cor diferente), ignore essa referência.",
   "Esgotado: veredito 'fraca', e o resumo diz que esgotou. 'evitar' é para preço inflado, golpe ou loja duvidosa.",
   "Seja breve. resumo: uma frase de no máximo 90 caracteres (ex.: 'Menor preço que vimos; 20% abaixo do normal para OLED 55\"'). pros e contras: até 2 cada, com até 45 caracteres.",
   "Português do Brasil. Devolva uma análise para cada id recebido.",
@@ -73,10 +76,13 @@ export async function candidates(ids?: number[]): Promise<Candidate[]> {
       id: true, title: true, category: true, store: true, priceCardCents: true, installments: true, interest: true, cashCents: true,
       listPriceCents: true, freeShipping: true, coupon: true, verifyStatus: true, available: true, productId: true, alvoId: true,
       bandKey: true, nota: true, notaParts: true, createdAt: true, verifiedAt: true, url: true, verifyNote: true, extra: true,
+      modelo: true, priceBasis: true,
     },
     orderBy: { createdAt: "desc" },
     take: 3000,
   });
+  // O mesmo modelo em outras lojas (nível 2), já com as 5 travas: duas consultas para todas as ofertas.
+  const modelos = await referenciasDoModelo(found);
   // A referência da faixa (alvo + faixa) vem numa consulta só e é ligada aqui (não é relação do Prisma).
   const alvoIds = [...new Set(found.map((o) => o.alvoId).filter((x): x is number => x != null))];
   const refRows = alvoIds.length ? await prisma.alvoRef.findMany({ where: { alvoId: { in: alvoIds } } }) : [];
@@ -124,9 +130,23 @@ export async function candidates(ids?: number[]): Promise<Candidate[]> {
     // Fora do hash (28/11): o link de lista do Mercado Livre e o preço que o post anunciou. Entram no que a IA recebe,
     // mas não refazem as análises que já existem (seriam milhares de uma vez); valem nas próximas.
     const extra = asJson<OfferExtra | null>(o.extra);
+    // Também fora do hash (02/12): a referência do mesmo modelo muda a cada preço conferido nas outras lojas.
+    const mm = modelos.get(o.id);
     const contexto = {
       ...(o.verifyNote === LISTA_AFILIADO || (o.url && ehListaDeAfiliado(o.url)) ? { linkDeLista: true } : {}),
       ...(extra?.anunciadoCents != null ? { precoAnunciadoNoPostCents: extra.anunciadoCents } : {}),
+      ...(mm
+        ? {
+            mesmoModeloOutrasLojas: {
+              codigo: mm.codigo,
+              lojas: mm.lojas,
+              precosConferidos: mm.pontos,
+              cartao: mm.cartao ? { menorCents: mm.cartao.menorCents, medianaCents: mm.cartao.medianaCents } : null,
+              pix: mm.pix ? { menorCents: mm.pix.menorCents, medianaCents: mm.pix.medianaCents } : null,
+              exemploDeOutraLoja: mm.exemplo ? `${mm.exemplo.titulo} (${mm.exemplo.loja})` : null,
+            },
+          }
+        : {}),
     };
     return {
       m: { id: o.id, ...core, ...contexto },

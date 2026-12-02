@@ -8,6 +8,7 @@ import { montarNota, type NotaDetalheDTO } from "@/lib/nota";
 import { mercadoDe, notaDePartes, pontoA, type Partes } from "@/lib/nota-algoritmo";
 import { reguaDePosicao } from "@/lib/nota-posicao";
 import { RENDIMENTO_PADRAO_PCT, compensa, valorDe, type Compensa, type PrecoPref } from "@/lib/preco";
+import { referenciasDoModeloGuardadas } from "@/lib/modelo-db";
 import { clusterSameProduct } from "@/lib/same-product";
 import { COLETA_KEY, getSetting, type ColetaState } from "@/lib/settings";
 import { DIA, HORA, atras, inicioDoDia } from "@/lib/tempo";
@@ -82,6 +83,8 @@ export type OfferDTO = {
   historico: HistoricoDTO | null;
   /** Mínimo e máximo de referência da página do Promobit; null = a oferta não veio de lá. */
   refPromobit: { minCents: number; maxCents: number } | null;
+  /** O mesmo modelo tem preço conferido em outras lojas (Fase 3, nível 2): o código e quantas lojas. Os números ficam no Detalhe. */
+  mesmoModelo: { codigo: string; lojas: number } | null;
   curtidas: number | null;
   /** Pix ou parcelar, qual compensa (estimativa pelo rendimento do dinheiro); null = falta Pix ou parcelas, ou empate. */
   compensa: Compensa | null;
@@ -167,6 +170,8 @@ export async function listOffers(opts: { userId: number | null; onlyId?: number;
     : [];
   const serieDe = new Map<number, { t: number; card: number | null; cash: number | null }[]>();
   for (const x of pontos) serieDe.set(x.productId, [...(serieDe.get(x.productId) ?? []), { t: x.observedAt.getTime(), card: x.priceCardCents, cash: x.cashCents }]);
+  // O mesmo modelo em outras lojas (nível 2, com as travas), guardado por 60 s: só para o filtro e o card.
+  const modelos = await referenciasDoModeloGuardadas(found);
   const agora = Date.now();
   const cfg = (await getSetting<number>("rendimento_mensal"))?.value;
   const rendimento = typeof cfg === "number" && cfg >= 0 && cfg < 10 ? cfg : RENDIMENTO_PADRAO_PCT;
@@ -244,6 +249,7 @@ export async function listOffers(opts: { userId: number | null; onlyId?: number;
     notaDetalhe: null as NotaDetalheDTO | null,
     historico: estatisticas(serie, precoDoModo, o.listPriceCents, agora),
     refPromobit: o.refMinCents != null && o.refMaxCents != null ? { minCents: o.refMinCents, maxCents: o.refMaxCents } : null,
+    mesmoModelo: modelos.has(o.id) ? { codigo: modelos.get(o.id)!.codigo, lojas: modelos.get(o.id)!.lojas.length } : null,
     curtidas: o.curtidas,
     compensa: compensa(o, rendimento),
     notaParts: algo.partes,

@@ -120,3 +120,87 @@ export function especificacoesBatem(a: Especificacoes, b: Especificacoes): boole
   const dentro = (x: number[], y: number[]) => x.every((v) => y.includes(v));
   return (Object.keys(a) as (keyof Especificacoes)[]).every((k) => !a[k].length || !b[k].length || dentro(a[k], b[k]) || dentro(b[k], a[k]));
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A referência do mesmo modelo em outras lojas (nível 2 ligado na IA e no Detalhe, 02/12), com as 5 travas combinadas:
+// 1. grupo sem conflito de marca, e só os anúncios cujos números (GB, polegadas, ml, g) batem com os da oferta;
+// 2. pelo menos 2 preços conferidos na loja (price_points), de outros anúncios (o da própria oferta é o nível 1);
+// 3. cartão comparado com cartão e Pix com Pix: as duas séries vão separadas;
+// 4. preço plausível: a referência é ignorada se a oferta estiver a menos da metade ou a mais de 1,5 vez dela;
+// 5. a origem fica dita ("mesmo modelo em outra loja"), com uma oferta de exemplo para a IA notar se é outro produto.
+
+/** Um preço conferido na loja (price_points) de um anúncio que tem ofertas com o mesmo código. */
+export type PontoDoModelo = { productId: number; loja: string; cartaoCents: number | null; pixCents: number | null };
+/** Uma oferta com o mesmo código, para conferir marca e números contra a oferta aberta. */
+export type OfertaDoModelo = { productId: number | null; loja: string | null; titulo: string };
+
+export type SerieModelo = { menorCents: number; medianaCents: number; menorLoja: string };
+export type ReferenciaModelo = {
+  codigo: string;
+  /** Lojas (slugs) dos preços usados. */
+  lojas: string[];
+  /** Quantos preços conferidos entraram. */
+  pontos: number;
+  cartao: SerieModelo | null;
+  pix: SerieModelo | null;
+  /** Uma oferta do grupo, para quem lê notar se é outra versão (kit, capacidade, brinde). */
+  exemplo: { loja: string; titulo: string } | null;
+};
+
+export const PLAUSIVEL = { abaixo: 0.5, acima: 1.5 };
+export const MIN_PONTOS_MODELO = 2;
+
+const CARTAO = new Set(["parcelado", "cartao", "loja"]);
+
+function serie(pts: { cents: number; loja: string }[]): SerieModelo | null {
+  if (!pts.length) return null;
+  const s = [...pts].sort((a, b) => a.cents - b.cents);
+  const m = s.length >> 1;
+  const mediana = s.length % 2 ? s[m].cents : Math.round((s[m - 1].cents + s[m].cents) / 2);
+  return { menorCents: s[0].cents, medianaCents: mediana, menorLoja: s[0].loja };
+}
+
+/**
+ * A referência do mesmo modelo para uma oferta, ou null quando alguma trava não deixa. `base` é o price_basis da oferta:
+ * cartão ("parcelado", "cartao", "loja"), Pix ("avista") ou não dito ("unico"/null), que vale contra qualquer uma das duas.
+ */
+export function referenciaDoModelo(
+  oferta: { codigo: string; titulo: string; productId: number | null; precoCents: number | null; base: string | null },
+  grupo: OfertaDoModelo[],
+  pontos: PontoDoModelo[],
+): ReferenciaModelo | null {
+  if (!oferta.precoCents || oferta.precoCents <= 0) return null;
+  // Trava 1: marca. Todas as marcas que aparecem (na oferta e no grupo) têm de ser uma só.
+  const marcas = new Set([oferta.titulo, ...grupo.map((g) => g.titulo)].map((t) => codigoDoModelo(t)?.marca).filter((m): m is string => !!m));
+  if (marcas.size > 1) return null;
+  // Trava 1: números. Um anúncio com qualquer oferta cujos números não batem com os da oferta aberta fica de fora.
+  const esp = especificacoes(oferta.titulo);
+  const fora = new Set<number>();
+  const dentro = new Set<number>();
+  for (const g of grupo) {
+    if (g.productId == null || g.productId === oferta.productId) continue;
+    (especificacoesBatem(esp, especificacoes(g.titulo)) ? dentro : fora).add(g.productId);
+  }
+  const usados = pontos.filter((p) => dentro.has(p.productId) && !fora.has(p.productId) && p.productId !== oferta.productId);
+  // Trava 2: pelo menos 2 preços conferidos de outros anúncios.
+  if (usados.length < MIN_PONTOS_MODELO) return null;
+  // Trava 3: cartão com cartão, Pix com Pix.
+  const cartao = serie(usados.filter((p) => p.cartaoCents != null).map((p) => ({ cents: p.cartaoCents!, loja: p.loja })));
+  const pix = serie(usados.filter((p) => p.pixCents != null).map((p) => ({ cents: p.pixCents!, loja: p.loja })));
+  // Trava 4: preço plausível contra a série da mesma forma de pagamento (ou qualquer uma, se o post não disse).
+  const perto = (s: SerieModelo | null) => !!s && oferta.precoCents! >= s.medianaCents * PLAUSIVEL.abaixo && oferta.precoCents! <= s.medianaCents * PLAUSIVEL.acima;
+  const base = oferta.base ?? "unico";
+  const plausivel = CARTAO.has(base) ? perto(cartao ?? pix) : base === "avista" ? perto(pix ?? cartao) : perto(cartao) || perto(pix);
+  if (!plausivel) return null;
+  // Trava 5: a origem e um exemplo do grupo, de um anúncio cujos preços entraram (não de um que só tem o código).
+  const comPreco = new Set(usados.map((p) => p.productId));
+  const ex = grupo.find((g) => g.productId != null && comPreco.has(g.productId));
+  return {
+    codigo: oferta.codigo,
+    lojas: [...new Set(usados.map((p) => p.loja))],
+    pontos: usados.length,
+    cartao,
+    pix,
+    exemplo: ex ? { loja: ex.loja ?? "?", titulo: ex.titulo.replace(/\s+/g, " ").slice(0, 120) } : null,
+  };
+}

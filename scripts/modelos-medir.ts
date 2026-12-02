@@ -1,4 +1,7 @@
-// pnpm modelos:medir [--dias 30] [--amostra 50]
+// pnpm modelos:medir [--dias 30] [--amostra 50] [--gravar]
+//
+// --gravar: grava o código do modelo (offers.modelo) nas ofertas do período, só onde mudou. As novas já nascem com ele
+// (worker/pipeline.ts) e a reclassificação refaz os últimos 7 dias; isto cobre as mais antigas. Backup antes.
 //
 // --amostra N: só a lista de N grupos sem conflito em 2+ lojas, sorteados (sempre os mesmos), em Markdown, para
 // conferir no olho se cada grupo é mesmo um produto só.
@@ -23,8 +26,23 @@ async function main() {
   const dias = Math.max(1, Math.min(120, Number(i >= 0 ? a[i + 1] : 30) || 30));
   const ofertas = await prisma.offer.findMany({
     where: { kind: "produto", createdAt: { gte: atras(dias * DIA) } },
-    select: { id: true, title: true, store: true, productId: true, priceCardCents: true, verifyStatus: true, createdAt: true },
+    select: { id: true, title: true, store: true, productId: true, priceCardCents: true, verifyStatus: true, createdAt: true, modelo: true },
   });
+
+  if (a.includes("--gravar")) {
+    const mudou = ofertas.flatMap((o) => {
+      const codigo = codigoDoModelo(o.title)?.codigo ?? null;
+      return codigo === o.modelo ? [] : [{ id: o.id, modelo: codigo }];
+    });
+    for (let k = 0; k < mudou.length; k += 1000) {
+      await prisma.$executeRaw`
+        update offers o set modelo = v.modelo
+        from jsonb_to_recordset(${JSON.stringify(mudou.slice(k, k + 1000))}::jsonb) as v(id int, modelo text)
+        where o.id = v.id`;
+    }
+    console.log(`Código do modelo gravado em ${mudou.length} de ${ofertas.length} ofertas (${dias} dias).`);
+    return;
+  }
   const pontos = new Map(
     (await prisma.$queryRaw<{ product_id: number; n: number }[]>`select product_id, count(*)::int as n from price_points group by 1`).map((r) => [r.product_id, r.n]),
   );

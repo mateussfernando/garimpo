@@ -31,7 +31,33 @@ A nota do algoritmo ainda é rara (1.127 de 30.096 ofertas da semana): o D pede 
 Shopee, página de erro do AliExpress) e juntam 61 ofertas diferentes. Exemplo: o produto 556 junta air fryer, TV e
 patinete da Philco. A correção da época impediu novos, mas os antigos ficaram.
 
-## Nível 2: o mesmo modelo do fabricante (medido, ainda não ligado)
+## Nível 2 ligado na IA e no Detalhe (02/12); na nota, depois de uma semana
+
+Decisão do usuário (02/12): ligar em duas etapas. Agora a referência entra como informação, para a IA e no Detalhe.
+Por volta de 09/12, se não aparecer nada estranho, ela entra no D da nota do algoritmo.
+
+- **Banco:** a coluna `offers.modelo`, com índice (migração `20261202060000_ofertas_modelo`, backup
+  `garimpoi-20261202-0625-antes-ofertas-modelo.dump`). As ofertas novas nascem com ela (`worker/pipeline.ts`), a
+  reclassificação refaz os últimos 7 dias, e `pnpm modelos:medir --gravar` cobriu as antigas (13.671 ofertas).
+- **As 5 travas** (`referenciaDoModelo` em `src/lib/modelo.ts`, com testes):
+  1. o grupo não pode ter marcas diferentes, e saem os anúncios cujos números não batem com os da oferta;
+  2. são precisos pelo menos 2 preços conferidos de outros anúncios;
+  3. cartão e Pix ficam separados (69% das ofertas não dizem qual dos dois é; essas valem contra qualquer um);
+  4. o preço tem de ser plausível: entre a metade e 1,5 vez a mediana;
+  5. a origem fica dita, com uma oferta de exemplo de um anúncio cujos preços entraram.
+- **Leitura do banco:** `referenciasDoModelo` em `src/lib/modelo-db.ts` faz duas consultas para todas as ofertas, com
+  janela de 30 dias. A Vitrine usa a versão guardada por 60 s.
+- **IA:** `mesmoModeloOutrasLojas` no contexto (fora do hash, como o link de lista) e uma regra no prompt: comparar
+  cartão com cartão e Pix com Pix, e ignorar se o exemplo parecer outra versão. Em 02/12, 160 das 3.000 ofertas da
+  janela de 48 h ganharam essa referência (127 sem histórico próprio). Com alguma referência conferida, 27% da janela.
+- **Detalhe:** no bloco "Histórico de preço", a parte "Mesmo modelo em outras lojas" mostra o menor e a mediana no
+  cartão e no Pix, as lojas, o código e o exemplo para conferir.
+- **Vitrine:** o filtro "Com histórico" (em "Mostrar só") mostra as ofertas com série do app, referência do Promobit ou
+  mesmo modelo. Em 02/12, 194 dos 1.574 cards (101 pela série, 57 pelo Promobit, 47 pelo mesmo modelo).
+- **Para a etapa 2 (nota):** usar a série dos outros anúncios no D (`worker/score/nota-oferta.ts`) quando a oferta não
+  tem série própria, com o D puxado para o meio, como já se faz com a referência do Promobit.
+
+## Nível 2: o mesmo modelo do fabricante (medição antes de ligar)
 
 - **Regra:** `codigoDoModelo(titulo)` em `src/lib/modelo.ts`, com testes. Vale um código com letras e números (5 a 20
   caracteres). Não vale:
@@ -62,7 +88,7 @@ patinete da Philco. A correção da época impediu novos, mas os antigos ficaram
 
 ## Próximos passos
 
-1. Ligar o nível 2, depois de o usuário conferir a amostra.
+1. Nível 2 na nota (etapa 2), por volta de 09/12.
 2. Limpar os 6 produtos antigos errados (desligar as 61 ofertas deles).
 3. "Promoções anteriores": o menor preço postado do mesmo produto nos últimos 30 dias, para a IA e o Detalhe, separado
    do histórico conferido (preço de post é preço de promoção, não o preço normal).

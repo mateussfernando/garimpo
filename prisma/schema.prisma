@@ -210,6 +210,9 @@ model Offer {
   kind             String          @default("produto")
   category         String?
   categorySource   String?         @map("category_source")
+  /// Código do modelo do fabricante lido do título (src/lib/modelo.ts, Fase 3, nível 2, 02/12): junta o mesmo produto
+  /// em lojas diferentes. null = sem código em que dê para confiar.
+  modelo           String?
   /// Na Vitrine de todos. false = tirada por um admin (spam, preço errado); a oferta e o histórico ficam.
   isActive         Boolean         @default(true) @map("is_active")
   // watched, dismissed, snoozed_until e hit_at acima são de antes das contas: ficam como estavam.
@@ -223,6 +226,7 @@ model Offer {
   rawMessage       RawMessage      @relation(fields: [rawMessageId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "offers_raw_message_id_raw_messages_id_fk")
   source           Source          @relation(fields: [sourceId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "offers_source_id_sources_id_fk")
 
+  @@index([modelo], map: "offers_modelo_idx")
   @@map("offers")
 }
 

@@ -26,6 +26,7 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 | App pessoal em localhost | Só o usuário usa. Roda num PC só, com um banco só. |
 | Referência de preço sem Alvos (02/12) | O usuário não tem Alvos e não vai religar os do sistema. A referência de preço passa a vir do histórico (aprofundar) e da pesquisa de preço com IA, não da faixa dos Alvos. |
 | Pesquisa de preço com IA (02/12) | Aprovada: só nas ofertas que valem a pena e por um botão no Detalhe. O `claude -p` (Haiku, assinatura) usa só o WebSearch, com JáCotei, Zoom e Buscapé bloqueados; não abre páginas (a loja é conferida pelo leitor educado do worker). Muda a decisão de 23/11 "IA sem internet" só para essa tarefa. Ainda não implementada. |
+| Mesmo modelo em outras lojas em duas etapas (02/12) | O nível 2 da Fase 3 entra agora só como informação (IA e Detalhe), com 5 travas: marca e números, 2+ preços conferidos, cartão × Pix separados, preço plausível (0,5 a 1,5 vez a mediana) e origem dita. Na nota do algoritmo, depois de uma semana sem casos estranhos (~09/12). |
 | FreeLLM na nota: adiado (02/12) | O usuário decidiu que agora não é o momento. O código (provedor `freellm`, `AI_ANALISE=freellm`, teste de qualidade `pnpm ia:avaliar`, 13 testes) ficou pronto na branch `freellm` (commit `3154558`), fora da main. Para retomar: passo a passo em `docs/ia-gratuita-e-pesquisa-de-preco.md`. |
 | Um PC só (10/11, 22:00) | O segundo PC (8 GB) como ajudante saiu do plano. Um PC faz tudo: Postgres, Escuta, coleta, verificação, IA e Vitrine. Substitui a decisão antiga "Dois PCs". |
 | Stack | Next.js 16.4 (App Router), TypeScript estrito, Tailwind v4, shadcn/ui, PostgreSQL com Drizzle, pg-boss, worker separado com tsx e tempo real por `pg_notify` e SSE. |
@@ -68,7 +69,7 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 - [ ] **FreeLLM na nota** (adiado em 02/12): o código está pronto na branch `freellm`. Para retomar, o usuário instala o FreeLLMAPI e cria as chaves grátis, e a branch é juntada à main depois do teste de qualidade. Análise em `docs/ia-gratuita-e-pesquisa-de-preco.md`.
 - [ ] **Pesquisa de preço com IA** (aprovada em 02/12, a implementar): botão no Detalhe e só nas ofertas que valem a pena; `claude -p` só com WebSearch.
 - [x] ~~Religar os Alvos do sistema~~ Decidido em 02/12: não religar (o usuário não tem Alvos); a referência vem do histórico e da pesquisa de preço com IA.
-- [ ] **Aprofundar o histórico de preço** (pedido do usuário, 02/12): nível 1 no ar (ligadas a produto de 16% para 37% na janela de 48 h); nível 2 medido, esperando o usuário conferir `docs/amostra-nivel2.md`; depois, ligar o nível 2, limpar os 6 produtos antigos errados e as "promoções anteriores". Detalhes em `docs/historico-proprio.md`.
+- [ ] **Aprofundar o histórico de preço** (pedido do usuário, 02/12): nível 1 no ar; nível 2 na IA, no Detalhe e no filtro "Com histórico". Falta: o nível 2 na nota (~09/12), limpar os 6 produtos antigos errados e as "promoções anteriores". Detalhes em `docs/historico-proprio.md`.
 - [ ] Nota: oferta sem conferência perde valor com a idade? Peso para o grupo de promoção? (sugestões em `docs/aprendizado-black-friday.md`, seções 3 e 5)
 - [ ] O usuário tem um segundo número para a Escuta?
 - [ ] Qual é o orçamento total de compras do dia 11? O design usa R$ 2.500 só como exemplo.
@@ -80,6 +81,16 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 - Design (canvas clicável): https://claude.ai/artifact/KpCmQB2sKdW9GvHR9Z7MD2
 
 ## Registro (mais recente primeiro)
+
+### 02/12/2026, 07:00 · Mesmo modelo em outras lojas na IA e no Detalhe, e o filtro "Com histórico"
+
+- **Banco:** coluna `offers.modelo` com índice (migração `20261202060000_ofertas_modelo`, com backup antes); gravada nas ofertas novas, na reclassificação e nas antigas (`pnpm modelos:medir --gravar`, 13.671 ofertas).
+- **Referência com as 5 travas:** `referenciaDoModelo` (`src/lib/modelo.ts`, testada) e `referenciasDoModelo` (`src/lib/modelo-db.ts`, duas consultas, versão guardada por 60 s para a Vitrine).
+- **IA:** `mesmoModeloOutrasLojas` no contexto (fora do hash) e uma regra nova no prompt. 160 das 3.000 ofertas da janela ganharam a referência; com alguma referência conferida, 27% da janela (era 16% de manhã).
+- **Detalhe:** parte "Mesmo modelo em outras lojas" no bloco "Histórico de preço" (cartão e Pix, lojas, código e exemplo). **Vitrine:** filtro "Com histórico" em "Mostrar só" (194 de 1.574 cards em 02/12).
+- **Não verificado na tela:** o site rodando guarda o cliente do banco antigo na memória (não conhece a coluna nova). O código foi conferido chamando as mesmas funções com o cliente novo (o Detalhe da oferta 59074 trouxe a referência da KaBuM); falta reiniciar o `pnpm dev` (o sistema de permissões não deixou parar os processos do usuário).
+- **Testes:** 277 passando; `tsc` e lint limpos. Detalhes em `docs/historico-proprio.md`.
+- **Próximo passo:** o usuário reinicia o `pnpm dev`; por volta de 09/12, o nível 2 na nota (etapa 2).
 
 ### 02/12/2026, 06:00 · Fase 3, níveis 1 e 2: ofertas ligadas ao anúncio pelo link e o código do modelo medido
 

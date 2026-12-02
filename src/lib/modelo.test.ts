@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codigoDoModelo, especificacoes, especificacoesBatem } from "./modelo";
+import { codigoDoModelo, especificacoes, especificacoesBatem, referenciaDoModelo, type OfertaDoModelo, type PontoDoModelo } from "./modelo";
 
 const cod = (t: string) => codigoDoModelo(t)?.codigo ?? null;
 
@@ -73,5 +73,64 @@ describe("os números que mudam o produto", () => {
     expect(especificacoesBatem(e("Notebook 8GB 256GB"), e("Notebook 8GB 512GB"))).toBe(false);
     expect(especificacoesBatem(e("Notebook 8GB 256GB"), e("Notebook 256GB"))).toBe(true);
     expect(especificacoesBatem(e("Monitor Dell SE2726HG"), e('Monitor Dell 27" SE2726HG'))).toBe(true);
+  });
+});
+
+describe("referência do mesmo modelo em outras lojas (as 5 travas)", () => {
+  const oferta = { codigo: "SE2726HG", titulo: 'Monitor Dell 27" SE2726HG', productId: 1, precoCents: 109900, base: "loja" };
+  const grupo: OfertaDoModelo[] = [
+    { productId: 1, loja: "amazon", titulo: "Monitor Dell 27 SE2726HG 240Hz" },
+    { productId: 2, loja: "kabum", titulo: "Monitor Gamer Dell SE2726HG 27 polegadas" },
+    { productId: 3, loja: "pichau", titulo: "Monitor Dell SE2726HG" },
+  ];
+  const pontos: PontoDoModelo[] = [
+    { productId: 1, loja: "amazon", cartaoCents: 99900, pixCents: 94900 }, // o próprio anúncio: é o nível 1, não entra
+    { productId: 2, loja: "kabum", cartaoCents: 119900, pixCents: 101900 },
+    { productId: 2, loja: "kabum", cartaoCents: 114900, pixCents: 97600 },
+    { productId: 3, loja: "pichau", cartaoCents: 124900, pixCents: null },
+  ];
+
+  it("junta os preços conferidos dos outros anúncios, cartão e Pix separados, com a origem e um exemplo", () => {
+    const r = referenciaDoModelo(oferta, grupo, pontos)!;
+    expect(r).toMatchObject({ codigo: "SE2726HG", pontos: 3, lojas: ["kabum", "pichau"] });
+    expect(r.cartao).toEqual({ menorCents: 114900, medianaCents: 119900, menorLoja: "kabum" });
+    expect(r.pix).toEqual({ menorCents: 97600, medianaCents: 99750, menorLoja: "kabum" });
+    expect(r.exemplo).toEqual({ loja: "kabum", titulo: "Monitor Gamer Dell SE2726HG 27 polegadas" });
+  });
+
+  it("trava 1: marca diferente no grupo derruba a referência; números diferentes tiram só aquele anúncio", () => {
+    expect(referenciaDoModelo(oferta, [...grupo, { productId: 9, loja: "shopee", titulo: "Monitor AOC SE2726HG" }], pontos)).toBeNull();
+    const tela50 = { ...oferta, titulo: 'Smart TV 50" X55ABC', codigo: "X55ABC" };
+    const tvs: OfertaDoModelo[] = [
+      { productId: 2, loja: "kabum", titulo: 'Smart TV 55" X55ABC' },
+      { productId: 3, loja: "pichau", titulo: 'Smart TV 50" X55ABC' },
+    ];
+    const pts: PontoDoModelo[] = [
+      { productId: 2, loja: "kabum", cartaoCents: 150000, pixCents: null },
+      { productId: 3, loja: "pichau", cartaoCents: 110000, pixCents: null },
+      { productId: 3, loja: "pichau", cartaoCents: 108000, pixCents: null },
+    ];
+    expect(referenciaDoModelo(tela50, tvs, pts)?.lojas).toEqual(["pichau"]);
+  });
+
+  it("trava 2: menos de 2 preços conferidos de outros anúncios não vale", () => {
+    expect(referenciaDoModelo(oferta, grupo, pontos.filter((p) => p.productId !== 2))).toBeNull();
+  });
+
+  it("trava 4: preço longe demais (menos da metade ou mais de 1,5 vez) é provável outro produto", () => {
+    expect(referenciaDoModelo({ ...oferta, precoCents: 49900 }, grupo, pontos)).toBeNull();
+    expect(referenciaDoModelo({ ...oferta, precoCents: 189900 }, grupo, pontos)).toBeNull();
+    expect(referenciaDoModelo({ ...oferta, precoCents: 69900 }, grupo, pontos)).not.toBeNull();
+  });
+
+  it("trava 3: Pix contra Pix; preço sem forma dita vale contra qualquer uma das duas", () => {
+    // Mediana do Pix R$ 997,50: no Pix, R$ 450 fica abaixo da metade (R$ 498,75) e não serve; R$ 560 serve.
+    expect(referenciaDoModelo({ ...oferta, precoCents: 45000, base: "avista" }, grupo, pontos)).toBeNull();
+    expect(referenciaDoModelo({ ...oferta, precoCents: 56000, base: "avista" }, grupo, pontos)).not.toBeNull();
+    // No cartão, R$ 560 fica abaixo da metade da mediana do cartão (R$ 599,50) e não serve.
+    expect(referenciaDoModelo({ ...oferta, precoCents: 56000, base: "parcelado" }, grupo, pontos)).toBeNull();
+    // Sem forma dita, vale contra qualquer uma: R$ 560 serve pelo Pix; R$ 450 não serve por nenhuma.
+    expect(referenciaDoModelo({ ...oferta, precoCents: 56000, base: "unico" }, grupo, pontos)).not.toBeNull();
+    expect(referenciaDoModelo({ ...oferta, precoCents: 45000, base: "unico" }, grupo, pontos)).toBeNull();
   });
 });

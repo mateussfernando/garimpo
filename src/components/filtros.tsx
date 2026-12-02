@@ -27,11 +27,16 @@ export type FilterState = {
   aiPick: boolean;
   /** Só produtos achados em mais de uma loja. */
   multiStore: boolean;
+  /** Só ofertas com histórico de preço: a série do app, a referência do Promobit ou o mesmo modelo em outras lojas. */
+  historico: boolean;
   sort: Sort;
 };
 
 const VEREDITO_ORDEM = { excelente: 0, boa: 1, ok: 2, fraca: 3, evitar: 4 } as const;
-const DEFAULT: FilterState = { q: "", category: "all", alvo: "all", store: "all", price: "all", free: false, verified: false, noInterest: false, coupon: false, pix: false, aiPick: false, multiStore: false, sort: "nota" };
+const DEFAULT: FilterState = { q: "", category: "all", alvo: "all", store: "all", price: "all", free: false, verified: false, noInterest: false, coupon: false, pix: false, aiPick: false, multiStore: false, historico: false, sort: "nota" };
+
+/** A oferta tem alguma referência de preço para olhar: a série do app, o Promobit ou o mesmo modelo em outras lojas. */
+export const temHistorico = (o: Pick<OfferDTO, "historico" | "refPromobit" | "mesmoModelo">) => o.historico != null || o.refPromobit != null || o.mesmoModelo != null;
 /** Ofertas que a IA ainda vai classificar. */
 const PENDING = "__classificando";
 const NO_ALVO = "__nenhum";
@@ -83,6 +88,7 @@ function matcher(st: FilterState, p: Parsed, pref: PrecoPref) {
     if ((st.noInterest || p.noInterest) && o.interest !== false) return false;
     if ((st.coupon || p.coupon) && !o.coupon) return false;
     if (st.pix && precoConhecido(o).pix == null) return false;
+    if (st.historico && !temHistorico(o)) return false;
     if ((st.aiPick || p.aiPick) && !(o.ia && (o.ia.verdict === "excelente" || o.ia.verdict === "boa"))) return false;
     return titleHas(o.title, p.terms);
   };
@@ -137,7 +143,7 @@ export function useSmartFilters(offers: OfferDTO[] | null) {
   }, [offers, st, parsed, pref]);
 
   const active =
-    st.q.trim() !== "" || st.category !== "all" || st.alvo !== "all" || st.store !== "all" || st.price !== "all" || st.free || st.verified || st.noInterest || st.coupon || st.pix || st.aiPick || st.multiStore;
+    st.q.trim() !== "" || st.category !== "all" || st.alvo !== "all" || st.store !== "all" || st.price !== "all" || st.free || st.verified || st.noInterest || st.coupon || st.pix || st.aiPick || st.multiStore || st.historico;
   return { st, setSt, parsed, ...result, active, reset: () => setSt((s) => ({ ...DEFAULT, sort: s.sort })) };
 }
 
@@ -161,7 +167,7 @@ export function FiltersBar({ st, setSt, parsed, cats, alvos, stores, prices, tot
     set({ category });
     setPainel(false);
   };
-  const nAtivos = [st.store !== "all", st.price !== "all", st.alvo !== "all", st.aiPick, st.multiStore, st.verified, st.free, st.noInterest, st.coupon, st.pix].filter(Boolean).length;
+  const nAtivos = [st.store !== "all", st.price !== "all", st.alvo !== "all", st.aiPick, st.multiStore, st.historico, st.verified, st.free, st.noInterest, st.coupon, st.pix].filter(Boolean).length;
   const set = (patch: Partial<FilterState>) => {
     setSt((s) => ({ ...s, ...patch }));
     onChange?.();
@@ -342,6 +348,7 @@ export function FiltersBar({ st, setSt, parsed, cats, alvos, stores, prices, tot
               [
                 ["Recomendadas", st.aiPick || parsed.aiPick, () => set({ aiPick: !st.aiPick }), "Excelentes e boas compras, segundo o veredito do Garimpo"],
                 ["Em várias lojas", st.multiStore, () => set({ multiStore: !st.multiStore }), "O mesmo produto achado em mais de uma loja, para comparar"],
+                ["Com histórico", st.historico, () => set({ historico: !st.historico }), "Com histórico de preço do app, referência do Promobit ou o mesmo modelo conferido em outras lojas"],
                 ["Conferidas na loja", st.verified || parsed.verified, () => set({ verified: !st.verified }), "Preço conferido na página da loja"],
                 ["Frete grátis", st.free || parsed.free, () => set({ free: !st.free }), undefined],
                 ["Sem juros", st.noInterest || parsed.noInterest, () => set({ noInterest: !st.noInterest }), undefined],

@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 import { NA_VITRINE, alvoFromDb, json, jsonOrNull, type EventDetail } from "@/lib/db/types";
 import { contasSemAlvos, darAlvosIniciais } from "@/lib/alvos-iniciais";
 import { DADOS_ANTIGOS_KEY } from "@/lib/dados-antigos";
+import { codigoDoModelo } from "@/lib/modelo";
 import { DIA, HORA, atras } from "@/lib/tempo";
 import { COMMUNITIES } from "./collect/communities-config";
 import { VITRINES } from "./collect/vitrines-config";
@@ -178,6 +179,8 @@ async function createOffer(rawId: number, input0: RawInput): Promise<number> {
       kind: isCoupon ? "cupom" : "produto",
       category: isCoupon ? null : category,
       categorySource: !isCoupon && category ? "regra" : null,
+      // Fase 3, nível 2: o código do modelo junta o mesmo produto em lojas diferentes (src/lib/modelo.ts).
+      modelo: isCoupon ? null : (codigoDoModelo(input.title)?.codigo ?? null),
     },
   });
   await saveCoupons({
@@ -445,6 +448,7 @@ export async function rematchOffers(): Promise<{ total: number; changed: number;
         category: true,
         specs: true,
         kind: true,
+        modelo: true,
         createdAt: true,
         source: { select: { kind: true } },
         rawMessage: { select: { text: true, url: true, outboundUrl: true } },
@@ -485,6 +489,7 @@ export async function rematchOffers(): Promise<{ total: number; changed: number;
     const kind = isCoupon ? "cupom" : title ? "produto" : "ruido";
     const novoTitulo = title && title !== r.title ? title.slice(0, 300) : r.title;
     const specs = c.specs ?? null;
+    const modelo = kind === "produto" ? (codigoDoModelo(novoTitulo)?.codigo ?? null) : null;
     if (
       novoTitulo !== r.title ||
       store !== r.store ||
@@ -493,9 +498,10 @@ export async function rematchOffers(): Promise<{ total: number; changed: number;
       kind !== r.tipo ||
       cat.category !== r.category ||
       cat.categorySource !== r.categorySource ||
-      estavel(specs) !== estavel(r.specs)
+      estavel(specs) !== estavel(r.specs) ||
+      modelo !== r.modelo
     ) {
-      mudancas.push({ id: r.id, title: novoTitulo, store, alvo_id: alvoId, specs, band_key: bandKey, kind, category: cat.category, category_source: cat.categorySource });
+      mudancas.push({ id: r.id, title: novoTitulo, store, alvo_id: alvoId, specs, band_key: bandKey, kind, category: cat.category, category_source: cat.categorySource, modelo });
     }
     if (title) {
       const post = { offerId: r.id, isCoupon, title, text: r.text, code: r.coupon, store, url: r.url, postUrl: r.postUrl, seenAt: r.createdAt };
@@ -506,9 +512,9 @@ export async function rematchOffers(): Promise<{ total: number; changed: number;
   for (const b of blocos(mudancas, BLOCO)) {
     await prisma.$executeRaw`
       update offers o set title = v.title, store = v.store, alvo_id = v.alvo_id, specs = v.specs, band_key = v.band_key,
-        kind = v.kind, category = v.category, category_source = v.category_source
+        kind = v.kind, category = v.category, category_source = v.category_source, modelo = v.modelo
       from jsonb_to_recordset(${JSON.stringify(b)}::jsonb)
-        as v(id int, title text, store text, alvo_id int, specs jsonb, band_key text, kind text, category text, category_source text)
+        as v(id int, title text, store text, alvo_id int, specs jsonb, band_key text, kind text, category text, category_source text, modelo text)
       where o.id = v.id`;
   }
   if (cupons.length) {

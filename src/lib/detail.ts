@@ -1,6 +1,8 @@
 import { STORES } from "@/config/stores";
 import { prisma } from "@/lib/db/prisma";
 import { NA_VITRINE, asJson } from "@/lib/db/types";
+import type { ReferenciaModelo } from "@/lib/modelo";
+import { referenciasDoModelo } from "@/lib/modelo-db";
 import { normalize } from "@/lib/money";
 import type { Partes } from "@/lib/nota-algoritmo";
 import { listOffers, type OfferDTO } from "@/lib/offers";
@@ -17,6 +19,8 @@ export type OfferDetailDTO = {
   ladder: { id: number; store: string; title: string; priceCardCents: number | null; cashCents: number | null; installments: number | null; installmentCents: number | null; interest: boolean | null; freeShipping: boolean | null; shippingCents: number | null; url: string | null }[];
   heat: { source: string; kind: string; at: string }[];
   insight: InsightDTO | null;
+  /** O mesmo modelo em outras lojas (Fase 3, nível 2), já com as travas; null = sem referência confiável. */
+  modelo: ReferenciaModelo | null;
 };
 
 const tokens = (t: string) => new Set(normalize(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 3));
@@ -105,6 +109,9 @@ export async function getOfferDetail(id: number, userId: number | null, pref: Pr
     if (ins) insight = { ...asJson<Omit<InsightDTO, "geradoEm" | "provedor">>(ins.insight), geradoEm: ins.geradoEm.toISOString(), provedor: ins.provedor };
   }
 
+  const modelo =
+    (await referenciasDoModelo([{ id: row.id, modelo: row.modelo, title: row.title, productId: row.productId, priceCardCents: row.priceCardCents, priceBasis: row.priceBasis }])).get(row.id) ?? null;
+
   const alvo = offer.alvo;
   return {
     offer,
@@ -121,5 +128,6 @@ export async function getOfferDetail(id: number, userId: number | null, pref: Pr
     ladder,
     heat: [...heatMap.values()].sort((a, b) => b.at.localeCompare(a.at)),
     insight,
+    modelo,
   };
 }

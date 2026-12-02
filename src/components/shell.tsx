@@ -215,6 +215,7 @@ export function useStatus() {
 const NAV = [
   { key: "vitrine", href: "/", label: "Vitrine", perm: "ofertas.ver" },
   { key: "cupons", href: "/cupons", label: "Cupons", perm: "ofertas.ver" },
+  { key: "calendario", href: "/calendario", label: "Calendário", perm: "ofertas.ver" },
   { key: "alvos", href: "/alvos", label: "Alvos", perm: "alvos.proprios" },
 ] as const satisfies readonly { key: string; href: string; label: string; perm: Permissao }[];
 export type NavKey = (typeof NAV)[number]["key"] | "war-room" | "admin";
@@ -469,6 +470,12 @@ function UserMenu() {
 const ICONE_NAV: Record<string, React.ReactNode> = {
   vitrine: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
   cupons: <path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10" />,
+  calendario: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M4 10h16M9 3v4M15 3v4" />
+    </>
+  ),
   alvos: (
     <>
       <circle cx="12" cy="12" r="8" />

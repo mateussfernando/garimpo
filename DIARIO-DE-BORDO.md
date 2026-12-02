@@ -83,6 +83,14 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 ## Registro (mais recente primeiro)
 
+### 02/12/2026, 09:00 · Página Calendário e a lista completa de eventos do usuário
+
+- **Feito:** página `/calendario` (menu "Calendário", aberta para leitura como a Vitrine; rota `/api/calendario`, `src/lib/calendario.ts` puro com testes e `src/lib/calendario-db.ts`): "Agora" com a contagem para o próximo evento, os eventos deste ano e do próximo com o foco de cada um, o que o Garimpo viu (11.11: 5.955 ofertas e 1.478 preços; Black Friday: 34.853 ofertas e 8.609 preços) e as dicas de como aproveitar.
+- **Eventos (lista do usuário):** Liquidações de Janeiro, Semana do Consumidor, Prime Day, Dia dos Pais (2º domingo de agosto), 8.8, Semana do Brasil, 9.9, Dia das Crianças, 10.10, 11.11, Black Friday com a Cyber Monday, 12.12 e Saldões de fim de ano, cada um com o foco. Dois ao mesmo tempo: vale o que começou antes.
+- **Conferido na tela** (navegador do app, com o site do usuário): a página carrega com os números; no celular, sem rolagem para o lado.
+- **Achado, não corrigido:** no Detalhe, a lista "Onde foi postado" repete a chave "Grupo do Telegram" para o visitante (aviso do React no console).
+- **Pendente:** o usuário reiniciar o `pnpm dev` para o filtro "Com histórico" e o mesmo modelo aparecerem; a página Calendário já funciona sem isso.
+
 ### 02/12/2026, 08:00 · Promoções no histórico: calendário, nota contra a mediana fora de promoção e a IA sabendo o período
 
 - **Por quê (pedido do usuário):** preço muito baixo precisa ter o motivo à vista, e a Black Friday não pode baixar o "normal" da nota o resto do ano. 85% dos preços conferidos guardados eram de promoção.

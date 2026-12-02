@@ -9,7 +9,7 @@ const status = (path: string, opts?: { method?: string; logado?: boolean }) => p
 
 describe("o que abre sem conta (só leitura)", () => {
   it("a Vitrine, o Detalhe, os Cupons e o que eles leem passam sem cookie", () => {
-    for (const p of ["/", "/cupons", "/oferta/123", "/api/offers", "/api/offers/123", "/api/cupons", "/api/status", "/api/me", "/api/auth/sign-in/email"]) {
+    for (const p of ["/", "/cupons", "/calendario", "/oferta/123", "/api/offers", "/api/offers/123", "/api/cupons", "/api/calendario", "/api/status", "/api/me", "/api/auth/sign-in/email"]) {
       expect(passa(p), p).toBe(true);
     }
   });
@@ -31,7 +31,7 @@ describe("o que abre sem conta (só leitura)", () => {
   });
 
   it("não abre por engano caminhos parecidos", () => {
-    for (const p of ["/cuponsx", "/api/offersx", "/api/mebla", "/api/cupons-extra", "/ofertas/1"]) expect(passa(p), p).toBe(false);
+    for (const p of ["/cuponsx", "/api/offersx", "/api/mebla", "/api/cupons-extra", "/ofertas/1", "/calendariox", "/api/calendario-extra"]) expect(passa(p), p).toBe(false);
   });
 
   it("com o cookie de sessão tudo passa (quem barra de verdade são as rotas)", () => {

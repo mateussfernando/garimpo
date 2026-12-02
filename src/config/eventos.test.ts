@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EVENTOS, blackFriday, descreverPeriodo, diaSP, eventoDoDia } from "./eventos";
+import { EVENTOS, blackFriday, descreverPeriodo, diaDosPais, diaSP, eventoDoDia } from "./eventos";
 
 describe("calendário de promoções", () => {
   it("Black Friday: a sexta depois da quarta quinta-feira de novembro", () => {
@@ -12,6 +12,36 @@ describe("calendário de promoções", () => {
   it("o período da Black Friday vai da semana anterior até o dia depois da Cyber Monday", () => {
     const bf = EVENTOS.find((e) => e.slug === "black-friday" && e.inicio.startsWith("2026"))!;
     expect([bf.inicio, bf.fim]).toEqual(["2026-11-20", "2026-12-01"]);
+  });
+
+  it("Dia dos Pais: o segundo domingo de agosto, com a semana antes", () => {
+    expect(diaDosPais(2026)).toBe("2026-08-09");
+    expect(diaDosPais(2027)).toBe("2027-08-08");
+    const pais = EVENTOS.find((e) => e.slug === "dia-dos-pais" && e.inicio.startsWith("2026"))!;
+    expect([pais.inicio, pais.fim]).toEqual(["2026-08-02", "2026-08-09"]);
+  });
+
+  it("a lista do usuário (02/12): todos os eventos de um ano, cada um com o seu foco", () => {
+    const nomes = EVENTOS.filter((e) => e.inicio.startsWith("2027")).map((e) => e.nome);
+    expect(nomes).toEqual([
+      "Liquidações de Janeiro",
+      "Semana do Consumidor",
+      "Dia dos Pais",
+      "8.8",
+      "Semana do Brasil",
+      "9.9",
+      "Dia das Crianças",
+      "10.10",
+      "11.11",
+      "Black Friday",
+      "12.12",
+      "Saldões de fim de ano",
+    ]);
+    expect(EVENTOS.every((e) => e.foco.length > 10 && e.inicio <= e.fim)).toBe(true);
+    expect(eventoDoDia("2027-01-10")?.nome).toBe("Liquidações de Janeiro");
+    expect(eventoDoDia("2026-12-28")?.nome).toBe("Saldões de fim de ano");
+    // Dois ao mesmo tempo: vale o que começou antes.
+    expect(eventoDoDia("2027-10-10")?.nome).toBe("Dia das Crianças");
   });
 
   it("acha o evento do dia, no fuso de São Paulo", () => {
@@ -30,6 +60,8 @@ describe("calendário de promoções", () => {
     expect(descreverPeriodo(Date.parse("2026-12-02T15:00:00Z"))).toBe(
       "02/12/2026, fora de período de promoção; a última foi Black Friday (20/11 a 01/12); a próxima é 12.12, a partir de 11/12",
     );
-    expect(descreverPeriodo(Date.parse("2026-11-27T15:00:00Z"))).toBe("27/11/2026, durante Black Friday (20/11 a 01/12)");
+    expect(descreverPeriodo(Date.parse("2026-11-27T15:00:00Z"))).toBe(
+      "27/11/2026, durante Black Friday (20/11 a 01/12; foco: o maior evento do ano, em todas as categorias; a Cyber Monday (30/11) puxa tecnologia, games e software)",
+    );
   });
 });

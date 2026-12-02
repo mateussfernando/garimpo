@@ -83,6 +83,17 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 ## Registro (mais recente primeiro)
 
+### 02/12/2026, 15:30 · Índices em offers/price_points, limpeza de memória no HTTP, ajustes no Detalhe, README e 36 novos testes
+
+- **Banco:** migração `20261202143000_indices_ofertas_precos` (só acrescenta; backup `garimpoi-20261202-1430-antes-indices-ofertas-precos.dump`, 18,3 MB, e `pnpm db:travas` ok) com 5 índices nas consultas quentes: `offers(created_at)`, `offers(verify_status, created_at)`, `offers(product_id, created_at)`, `price_points(product_id, observed_at)` e `price_points(observed_at)`.
+- **Coleta educada (`worker/http/polite.ts`):** poda automática do `cache` por TTL e por teto (`300` entradas / `50 MB` aproximados), liberação de `chains` quando a fila do host esvazia (em sucesso ou erro) e poda dos mapas auxiliares (`nextAllowedAt`, `robotsCache`, `pausedUntil`, `strikes`) acima de 500 entradas. 2 testes novos em `worker/http/polite.test.ts`.
+- **Interface:** cores fixas do gráfico SVG em `src/components/detalhe.tsx` trocadas pelos tokens de tema (`fill-ink` e `fill-label`, corrigindo o contraste no tema claro; `Chart` exportado para teste); chave duplicada `"Grupo do Telegram"` na lista de fontes de 24 h corrigida em `src/components/detalhe.tsx` e `src/components/painel-foco.tsx` (resolve o achado da sessão das 09:00).
+- **Documentação:** `README.md` atualizado para o estado atual do app (anual, nota única 0–10, contas/RBAC, MCP/OAuth 2.1 e comandos reais do `package.json`, sem o antigo `db:push`); `docs/como-rodar.md` alinhado com `db:deploy`, `db:travas` e rotas `/admin/fontes` e `/admin/lojas`.
+- **Testes novos (+36, sem novas dependências):** `src/lib/visao.test.ts`, `src/lib/sessao.test.ts`, `src/lib/money.test.ts`, `worker/score/nota-oferta.test.ts`, `worker/verify/verify.test.ts`, `worker/http/html.test.ts`, `worker/match/category.test.ts` e `src/components/ui.test.tsx` (renderização com `react-dom/server`; `vitest.config.mts` atualizado para `src/**/*.test.tsx`).
+- **Validação:** 326 testes passando (47 arquivos); `pnpm typecheck`, `pnpm lint` e `pnpm db:travas` limpos.
+- **Pendente:** reiniciar o `pnpm dev` se ainda estiver aberto para o worker carregar o novo `polite.ts` (os índices do banco já valem).
+- **Como testar:** `pnpm test`, `pnpm typecheck`, `pnpm lint` e `pnpm db:travas`; abrir um Detalhe no tema claro (pontos do gráfico visíveis) e como visitante numa oferta postada em vários grupos do Telegram (sem aviso de chave repetida no console).
+
 ### 02/12/2026, 09:00 · Página Calendário e a lista completa de eventos do usuário
 
 - **Feito:** página `/calendario` (menu "Calendário", aberta para leitura como a Vitrine; rota `/api/calendario`, `src/lib/calendario.ts` puro com testes e `src/lib/calendario-db.ts`): "Agora" com a contagem para o próximo evento, os eventos deste ano e do próximo com o foco de cada um, o que o Garimpo viu (11.11: 5.955 ofertas e 1.478 preços; Black Friday: 34.853 ofertas e 8.609 preços) e as dicas de como aproveitar.

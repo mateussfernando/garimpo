@@ -28,10 +28,11 @@ Guia para subir o app no seu PC (Windows) e deixá-lo ligado durante o 11.11. Os
    | `CLAUDE_CODE_OAUTH_TOKEN` | Sai do passo 5 abaixo |
    | `ANTHROPIC_API_KEY` | Deixe vazio com o `claude-cli`. Se ficar preenchido, a cobrança vai para a API |
 
-3. Crie as tabelas:
+3. Aplique as migrações e confira as travas de RLS:
 
    ```bash
-   pnpm db:push
+   pnpm db:deploy
+   pnpm db:travas
    ```
 
 4. Faça o login do Telegram (uma vez só). O comando pede o telefone com DDI, o código que chega no app e a senha em duas etapas, se você tiver. No fim ele imprime a linha `TELEGRAM_SESSION=...`: cole no `.env`. Ela vale como a senha da conta.
@@ -80,8 +81,8 @@ No terminal do worker devem aparecer, nesta ordem:
 Na tela:
 
 - **Vitrine** (`/`): o indicador "Ao vivo" no canto e os cards com preço no cartão, Pix e faixa.
-- **Fontes** (`/fontes`): "Telegram: Conectado · só leitura" e, em cada canal, os contadores do dia e a hora da última mensagem.
-- **Lojas** (`/lojas`): a saúde de cada loja.
+- **Fontes** (`/admin/fontes`): "Telegram: Conectado · só leitura" e, em cada canal, os contadores do dia e a hora da última mensagem.
+- **Lojas** (`/admin/lojas`): a saúde de cada loja.
 - **War Room** (`/war-room`): uma oferta por vez, pelo teclado.
 
 ## 5. No dia do 11.11
@@ -106,14 +107,16 @@ Na tela:
 | `pnpm ia:insights` | Uma passada da IA, para testar o token |
 | `pnpm fontes:debug` | Lê cada comunidade uma vez e mostra quantos posts achou |
 | `pnpm vitrines:debug` | Lê as categorias do KaBuM! uma vez, sem gravar |
-| `pnpm db:push` | Atualiza as tabelas depois de mudança no banco |
+| `pnpm db:deploy` | Aplica as migrações pendentes no banco |
+| `pnpm db:backup <rótulo>` | Salva dump completo do banco antes de alterações |
+| `pnpm db:travas` | Confere RLS em todas as tabelas |
 
 ## 8. Se der problema
 
 | Sintoma | O que fazer |
 | --- | --- |
 | `Falta DATABASE_URL no .env` | Preencha a `DATABASE_URL` e suba de novo |
-| `não existe a coluna ...` | Rode `pnpm db:push` |
+| `não existe a coluna ...` | Rode `pnpm db:deploy` |
 | `Another next dev server is already running` | Já existe um site aberto. Feche o outro terminal ou encerre o processo indicado na mensagem |
 | `[telegram] falta TELEGRAM_SESSION` | Rode `pnpm telegram:login` e cole a sessão no `.env` |
 | `[telegram] a sessão não vale mais` | Rode `pnpm telegram:login` de novo |

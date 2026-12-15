@@ -4,7 +4,11 @@
 // na fila, sobrevive ao reinício do worker e cresce se o site reclamar de novo: 1 h, 6 h, 24 h.
 // O objetivo é nunca insistir num site que pediu para parar, para o seu IP não entrar em lista de bloqueio.
 
-import { conferirUrl } from "./rede";
+import http from "node:http";
+import https from "node:https";
+import { Readable, pipeline } from "node:stream";
+import zlib from "node:zlib";
+import { conferirUrl, lookupPublico } from "./rede";
 
 export const USER_AGENT = "GarimpoBot/0.1 (app pessoal de ofertas; coleta educada)";
 const ROBOTS_TTL = 24 * 60 * 60 * 1000;
@@ -179,16 +183,41 @@ function schedule<T>(host: string, fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-/** Saltos de redirecionamento no modo "follow" (o fetch não segue sozinho: cada salto passa pela trava de rede). */
+/** Saltos de redirecionamento no modo "follow" (o pedido não segue sozinho: cada salto passa pela trava de rede). */
 const MAX_REDIRECTS = 5;
+
+type Pedir = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<Response>;
+
+/**
+ * Um pedido HTTP com o http/https do Node no lugar do fetch, porque o `lookup` dele passa pela trava de rede: o IP em
+ * que o pedido liga é um IP conferido (o fetch perguntava ao DNS de novo, sem trava). Devolve um Response, como o fetch.
+ */
+const pedirPadrao: Pedir = (url, { headers, signal }) =>
+  new Promise((resolve, reject) => {
+    const mod = url.startsWith("https:") ? https : http;
+    const req = mod.request(url, { headers: { ...headers, "Accept-Encoding": "gzip, deflate, br" }, signal, lookup: lookupPublico }, (res) => {
+      const cab = new Headers();
+      for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) cab.set(k, Array.isArray(v) ? v.join(", ") : v);
+      const enc = res.headers["content-encoding"];
+      const abrir = enc === "gzip" ? zlib.createGunzip() : enc === "br" ? zlib.createBrotliDecompress() : enc === "deflate" ? zlib.createInflate() : null;
+      // pipeline repassa o erro (pedido cortado, compressão quebrada) para o corpo, em vez de derrubar o worker.
+      const corpo = abrir ? pipeline(res, abrir, () => undefined) : res;
+      const status = res.statusCode ?? 502;
+      const semCorpo = [204, 205, 304].includes(status);
+      if (semCorpo) res.resume();
+      resolve(new Response(semCorpo ? null : (Readable.toWeb(corpo) as unknown as ReadableStream<Uint8Array>), { status, headers: cab }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+let pedir: Pedir = pedirPadrao;
 
 async function rawFetch(url: string, redirect: "follow" | "manual"): Promise<FetchResult> {
   let current = url;
   for (let hop = 0; ; hop++) {
     // Cada endereço, inclusive o de cada redirecionamento, passa pela trava de rede antes de sair.
     await conferirUrl(current);
-    const res = await fetch(current, {
-      redirect: "manual",
+    const res = await pedir(current, {
       signal: AbortSignal.timeout(20_000),
       headers: {
         "User-Agent": USER_AGENT,
@@ -356,6 +385,9 @@ export const __test = {
   parseRobots,
   siteOf,
   rawFetch,
+  usarPedido: (p: Pedir | null) => {
+    pedir = p ?? pedirPadrao;
+  },
   schedule,
   cacheSet,
   pruneCache,

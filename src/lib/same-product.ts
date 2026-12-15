@@ -4,6 +4,7 @@
 // 2. mesmo código de modelo (VG279QM5F, 55UT8050) com títulos parecidos;
 // 3. títulos muito parecidos (≥ 70% das palavras) e com os mesmos números (iPhone 15 ≠ iPhone 16, 128 GB ≠ 256 GB).
 // Nas regras 2 e 3, categorias diferentes ou preços longe demais (mais que o dobro) nunca juntam.
+import { naoEhModelo } from "./modelo";
 import { normalize } from "./money";
 
 export type SameProductInput = { id: number; title: string; productId: number | null; category: string | null; priceCardCents: number | null };
@@ -12,7 +13,6 @@ export type SameProductInput = { id: number; title: string; productId: number | 
 const NOISE = new Set(
   "para com sem por the and new novo nova original oficial oferta promo promocao cupom frete gratis envio full loja internacional nacional versao modelo kit cor preto preta branco branca azul cinza prata grafite rosa verde vermelho vermelha dourado roxo amarelo bege titanio natural unidade unidades".split(" "),
 );
-const SPEC = /^\d+(?:[.,]\d+)?(hz|ghz|mhz|ms|gb|tb|mb|mm|cm|w|p|k|pol|dpi|mah|fps|v|l|ml|g|kg|m)?$/;
 
 type Sig = { words: Set<string>; nums: Set<string>; key: string; code: string | null };
 
@@ -21,8 +21,10 @@ function signature(title: string): Sig {
   const tokens = flat.match(/[a-z0-9]+(?:\.[a-z0-9]+)*/g) ?? []; // hífen separa: 27GS60F-B tem o código 27GS60F
   const words = new Set(tokens.filter((t) => (t.length >= 3 || /\d/.test(t)) && !NOISE.has(t)));
   const nums = new Set(tokens.filter((t) => /\d/.test(t)));
-  // Código do modelo: letras e números juntos, 5+ caracteres, que não seja medida (144hz, 512gb, 1080p).
-  const codes = tokens.filter((t) => t.length >= 5 && /[a-z]/.test(t) && /\d/.test(t) && !SPEC.test(t) && !/^\d+x\d+(?:mm|cm|m)?$/.test(t));
+  // Código do modelo: letras e números juntos, 5+ caracteres, que não seja medida (144hz, 13000pa), termo (hdr400) nem
+  // peça de dentro (sensor paw3311, chipset b550m): as mesmas listas de src/lib/modelo.ts. Exceção: o Ryzen "5700x3d", que
+  // lá parece medida (5700 x 3d) e aqui, no título do próprio processador, é o produto.
+  const codes = tokens.filter((t) => t.length >= 5 && /[a-z]/.test(t) && /\d/.test(t) && (!naoEhModelo(t.toUpperCase()) || /^\d{4}x3d$/.test(t)));
   return { words, nums, key: flat.replace(/[^a-z0-9]+/g, ""), code: codes.sort((a, b) => b.length - a.length)[0] ?? null };
 }
 

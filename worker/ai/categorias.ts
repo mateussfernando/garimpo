@@ -23,8 +23,21 @@ const SYSTEM = [
   "Categorias: " + CATEGORIES.map((c) => `${c.slug} (${c.name})`).join(", ") + ".",
 ].join(" ");
 
+let rodando = false;
+
 /** Uma passada: classifica até `batches` lotes de ofertas sem categoria. Devolve quantas ganharam categoria. */
 export async function runCategorias(batches = 2): Promise<{ classificadas: number; lotes: number }> {
+  // Com a IA lenta (até 120 s por lote), uma rodada passa dos 3 min e a seguinte mandaria os mesmos títulos de novo.
+  if (rodando) return { classificadas: 0, lotes: 0 };
+  rodando = true;
+  try {
+    return await rodada(batches);
+  } finally {
+    rodando = false;
+  }
+}
+
+async function rodada(batches: number): Promise<{ classificadas: number; lotes: number }> {
   let classificadas = 0;
   let lotes = 0;
   for (let b = 0; b < batches; b++) {

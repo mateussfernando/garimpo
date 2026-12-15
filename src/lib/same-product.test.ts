@@ -38,6 +38,11 @@ describe("clusterSameProduct", () => {
     expect(together(o("Placa Mãe Gigabyte B550M Aorus Elite AM4", 79900), o("Placa Mãe MSI B550M Pro-VDH WiFi AM4", 74900))).toBe(false);
   });
 
+  it("não junta pelo sensor, medida ou termo que vários produtos têm (auditoria de 15/12)", () => {
+    expect(together(o("Mouse Gamer Attack Shark X11 PAW3311 22000 DPI", 15000), o("Mouse Gamer Redragon King Pro PAW3311 sem fio", 20000))).toBe(false);
+    expect(together(o("Robô Aspirador WAP W400 13000Pa Wi-Fi Mapeamento", 150000), o("Robô Aspirador Xiaomi X20 13000Pa Mapeamento Wi-Fi", 250000))).toBe(false);
+  });
+
   it("não junta títulos genéricos diferentes, acessório com produto ou preço muito longe", () => {
     expect(together(o("Fone de Ouvido Bluetooth TWS Lenovo"), o("Fone de Ouvido Bluetooth TWS QCY"))).toBe(false);
     expect(together(o("Capa para iPhone 15 Silicone", 4990), o("Apple iPhone 15 128GB", 499900))).toBe(false);

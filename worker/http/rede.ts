@@ -2,8 +2,9 @@
 // Vale para tudo que o worker abre (verificação, coleta, fontes configuráveis, encurtadores), a cada redirecionamento.
 // Sem isso, um link encurtado postado num grupo (ou uma fonte mal configurada) que leve a http://192.168.0.1 ou a
 // http://localhost:5432 faria o worker, de dentro do PC, acessar o roteador ou os programas locais (SSRF).
+import { lookup as dnsLookup } from "node:dns";
 import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { isIP, type LookupFunction } from "node:net";
 
 export class BlockedUrlError extends Error {
   constructor(public readonly url: string, motivo: string) {
@@ -107,3 +108,17 @@ export async function conferirUrl(url: string): Promise<void> {
   else ips = await resolver(host);
   if (!ips.length || ips.some(ipInterno)) throw new BlockedUrlError(url, "rede interna");
 }
+
+/**
+ * O `lookup` dos pedidos do worker (worker/http/polite.ts): confere de novo, na hora de ligar, cada IP que o DNS devolve.
+ * O conferirUrl pergunta ao DNS antes; sem isto, o pedido perguntava de novo, e um DNS de má-fé podia responder um IP
+ * público na primeira vez e o da rede de casa na segunda (DNS rebinding, auditoria de 15/12).
+ */
+export const lookupPublico: LookupFunction = (host, opts, cb) => {
+  dnsLookup(host, { ...opts, all: true }, (err, lista) => {
+    if (err) return cb(err, "", 0);
+    if (!lista.length || lista.some((a) => ipInterno(a.address))) return cb(new BlockedUrlError(host, "rede interna"), "", 0);
+    if (opts.all) cb(null, lista);
+    else cb(null, lista[0].address, lista[0].family);
+  });
+};

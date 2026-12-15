@@ -127,16 +127,23 @@ export type RawInput = {
 export async function ingestRaw(input: RawInput): Promise<number | null> {
   // "on conflict do nothing returning id" num comando só: a mesma mensagem chegando duas vezes ao mesmo tempo
   // (Telegram e coleta, ou duas rodadas) nunca vira duas ofertas.
-  const inserted = await prisma.$queryRaw<{ id: number }[]>`
-    insert into raw_messages (source_id, external_id, text, url, outbound_url, image_url)
-    values (${input.sourceId}, ${input.externalId}, ${input.text}, ${input.url}, ${input.outboundUrl}, ${input.imageUrl})
-    on conflict do nothing
-    returning id`;
-  if (!inserted.length) return null;
-  return createOffer(inserted[0].id, input);
+  // Item cru e oferta na mesma transação (15/12): o worker parando entre os dois (o tsx watch reinicia a cada arquivo
+  // salvo) deixava o item cru sem oferta, e a leitura seguinte o pulava como já visto. Foram 20 mensagens do Telegram.
+  const nova = await prisma.$transaction(async (tx) => {
+    const inserted = await tx.$queryRaw<{ id: number }[]>`
+      insert into raw_messages (source_id, external_id, text, url, outbound_url, image_url)
+      values (${input.sourceId}, ${input.externalId}, ${input.text}, ${input.url}, ${input.outboundUrl}, ${input.imageUrl})
+      on conflict do nothing
+      returning id`;
+    return inserted.length ? criarOferta(tx, inserted[0].id, input) : null;
+  });
+  if (!nova) return null;
+  await depoisDeCriar(nova);
+  return nova.id;
 }
 
-async function createOffer(rawId: number, input0: RawInput): Promise<number> {
+/** A linha da oferta, dentro da transação do item cru. Cupons, Alvos, nota e avisos vêm depois (depoisDeCriar). */
+async function criarOferta(tx: Prisma.TransactionClient, rawId: number, input0: RawInput) {
   const input = { ...input0, outboundUrl: input0.outboundUrl ? decodeTrackingUrl(input0.outboundUrl) : null };
   // Post com vários produtos: o preço vem do bloco do produto do título; o cupom do post vale para todos.
   const trecho = trechoDaOferta(input.text, input.title);
@@ -149,7 +156,7 @@ async function createOffer(rawId: number, input0: RawInput): Promise<number> {
   const category = categorize(input.title);
   // Post que é só cupom não vai para a Vitrine nem para a verificação: vira linha na tela Cupons.
   const isCoupon = !alvo && isCouponMessage(input.title, input.text, { hasProduct: category != null });
-  const row = await prisma.offer.create({
+  const row = await tx.offer.create({
     select: { id: true },
     data: {
       rawMessageId: rawId,
@@ -183,8 +190,12 @@ async function createOffer(rawId: number, input0: RawInput): Promise<number> {
       modelo: isCoupon ? null : (codigoDoModelo(input.title)?.codigo ?? null),
     },
   });
+  return { id: row.id, input, parsed, isCoupon, store, buyUrl, alvo, band };
+}
+
+async function depoisDeCriar({ id, input, parsed, isCoupon, store, buyUrl, alvo, band }: Awaited<ReturnType<typeof criarOferta>>) {
   await saveCoupons({
-    offerId: row.id,
+    offerId: id,
     isCoupon,
     title: input.title,
     text: input.text,
@@ -196,13 +207,12 @@ async function createOffer(rawId: number, input0: RawInput): Promise<number> {
   });
   if (alvo && band) await refreshRef(alvo.id, band.key, band.label);
   // Cupom não entra nos Alvos de ninguém.
-  const donos = isCoupon ? [] : await classificarParaDonos(row.id, input.title);
-  await scoreOffer(row.id);
+  const donos = isCoupon ? [] : await classificarParaDonos(id, input.title);
+  await scoreOffer(id);
   // "Oferta nova" na faixa Ao vivo de quem tem a oferta num Alvo.
   for (const d of donos) {
-    await logEvent("nova", row.id, input.title, { to: parsed.priceCardCents ?? undefined, store: store?.slug ?? null, band: d.band?.label }, d.userId);
+    await logEvent("nova", id, input.title, { to: parsed.priceCardCents ?? undefined, store: store?.slug ?? null, band: d.band?.label }, d.userId);
   }
-  return row.id;
 }
 
 /**

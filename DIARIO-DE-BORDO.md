@@ -83,6 +83,16 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 ## Registro (mais recente primeiro)
 
+### 15/12/2026 · Auditoria do projeto (Ponytail) e as 5 correções
+
+- **Ofertas perdidas (`worker/pipeline.ts`):** item cru e oferta agora na mesma transação (`ingestRaw` → `criarOferta` dentro, `depoisDeCriar` fora). Antes, o worker parando entre os dois (o `tsx watch` reinicia a cada arquivo salvo) deixava o item cru sem oferta, e a leitura seguinte o pulava: 20 mensagens do Telegram perdidas (27/11 e 12/12). As 20 antigas não foram recuperadas: são de mais de 48 h, fora da Vitrine.
+- **Mesmo produto (`src/lib/same-product.ts`):** o código do modelo da junção usa as listas de `src/lib/modelo.ts` (`naoEhModelo`: medida, termo, peça). Dois mouses diferentes com o sensor PAW3311 viravam um card só; também 13000Pa, HDR400, 128bit. Exceção: Ryzen `5700x3d`, que é o produto no título do processador.
+- **MCP:** teste novo (`src/lib/mcp/servidor.test.ts`): conta sem permissão é recusada em todas as 11 ferramentas.
+- **Categorias da IA (`worker/ai/categorias.ts`):** trava `rodando`, como nas análises: rodada lenta não manda os mesmos títulos duas vezes.
+- **Trava de rede (`worker/http/rede.ts`, `polite.ts`):** o pedido usa `http/https` do Node com `lookup: lookupPublico`, que confere de novo cada IP na hora de ligar (DNS rebinding). Descompacta gzip/br/deflate como o fetch. Testes usam `__test.usarPedido`.
+- **Validação:** 329 testes, `tsc` e `eslint` limpos; o novo pedido testado de verdade (robots.txt da KaBuM, redirecionamentos da KaBuM e do amzn.to).
+- **Pendente:** ver o worker gravando ofertas do Telegram com a transação nova no próximo `pnpm dev` (não testado com o worker rodando).
+
 ### 02/12/2026, 15:30 · Índices em offers/price_points, limpeza de memória no HTTP, ajustes no Detalhe, README e 36 novos testes
 
 - **Banco:** migração `20261202143000_indices_ofertas_precos` (só acrescenta; backup `garimpoi-20261202-1430-antes-indices-ofertas-precos.dump`, 18,3 MB, e `pnpm db:travas` ok) com 5 índices nas consultas quentes: `offers(created_at)`, `offers(verify_status, created_at)`, `offers(product_id, created_at)`, `price_points(product_id, observed_at)` e `price_points(observed_at)`.

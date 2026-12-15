@@ -38,6 +38,9 @@ const TERMO = /^(HDR\d+|HDR10PLUS|WIFI\d[A-Z]?|BT\d{2,3}|BLUETOOTH\d+|USB\d{1,3}
 /** Medidas: 16GB, 1TB, 240Hz, 65W, 998ML, 50POL, 1920X1080, 1080P, 3200MHZ, 12000BTU, 48MP, 256BIT, 13000PA... */
 const MEDIDA = /^(\d+(GB|TB|MB|KB|HZ|KHZ|MHZ|GHZ|W|KW|MM|CM|M|ML|L|LT|KG|G|MG|V|MAH|WH|POL|PCS|UN|BTU|RPM|MP|CV|K|P|X|FPS|DPI|DB|NM|LM|BITS?|PA|NITS|LBF|PSI|BAR)|\d+X\d+[A-Z]*|\d+[.,]\d+[A-Z]*)$/;
 
+/** Medida, termo técnico ou peça de dentro do produto (maiúsculas, sem hífen): não diz qual é o produto. */
+export const naoEhModelo = (c: string) => MEDIDA.test(c) || TERMO.test(c) || PECA.some((re) => re.test(c));
+
 /** O pedaço não diz o modelo: medida, termo técnico ou só letras. */
 const vazio = (p: string) => {
   const c = p.replace(/[-.]/g, "");
@@ -87,7 +90,7 @@ export function codigoDoModelo(titulo: string): Modelo | null {
     const letras = c.replace(/[^A-Z]/g, "").length;
     const digitos = c.replace(/[^0-9]/g, "").length;
     if (letras < 2 || digitos < 2) return;
-    if (MEDIDA.test(c) || MEDIDA.test(bruto.replace(/-/g, "")) || TERMO.test(c) || PECA.some((re) => re.test(c))) return;
+    if (naoEhModelo(c) || MEDIDA.test(bruto.replace(/-/g, ""))) return;
     // A palavra logo antes (ou duas antes: "Ryzen 7 5700X3D") anuncia uma peça de dentro do produto.
     const antes = [pedacos[i - 1], pedacos[i - 2]].filter(Boolean).map((p) => p!.replace(/[-/.]/g, ""));
     if (antes.some((p) => PECA_ANTES.test(p))) return;

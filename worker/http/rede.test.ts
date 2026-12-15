@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BlockedUrlError, conferirUrl, ipInterno, usarResolver } from "./rede";
+import { BlockedUrlError, conferirUrl, ipInterno, lookupPublico, usarResolver } from "./rede";
 import { __test, politeFetch, unshorten } from "./polite";
 
 // DNS de mentira: os nomes de loja dão IP público; os "de ataque", IP da rede de casa.
@@ -15,7 +15,7 @@ usarResolver(async (h) => {
   if (!DNS[h]) throw new Error("ENOTFOUND " + h);
   return DNS[h];
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => __test.usarPedido(null));
 
 const barrado = (url: string) => expect(conferirUrl(url)).rejects.toBeInstanceOf(BlockedUrlError);
 
@@ -78,7 +78,7 @@ describe("trava de rede do worker", () => {
         ? new Response(null, { status: 302, headers: { location: "http://192.168.0.1/admin" } })
         : new Response("roteador", { status: 200 }),
     );
-    vi.stubGlobal("fetch", fetchFalso);
+    __test.usarPedido(fetchFalso);
     await expect(__test.rawFetch("https://encurta.example.com/x", "follow")).rejects.toBeInstanceOf(BlockedUrlError);
     expect(fetchFalso).toHaveBeenCalledTimes(1);
     expect(fetchFalso.mock.calls.some(([u]) => String(u).includes("192.168"))).toBe(false);
@@ -86,7 +86,7 @@ describe("trava de rede do worker", () => {
 
   it("redirecionamento por nome que resolve para dentro também é barrado", async () => {
     const fetchFalso = vi.fn(async () => new Response(null, { status: 301, headers: { location: "https://rebind.example.com/" } }));
-    vi.stubGlobal("fetch", fetchFalso);
+    __test.usarPedido(fetchFalso);
     await expect(__test.rawFetch("https://amzn.to/abc", "follow")).rejects.toBeInstanceOf(BlockedUrlError);
     expect(fetchFalso).toHaveBeenCalledTimes(1);
   });
@@ -97,7 +97,7 @@ describe("trava de rede do worker", () => {
         ? new Response(null, { status: 302, headers: { location: "https://www.kabum.com.br/produto/1" } })
         : new Response("<html>ok</html>", { status: 200 }),
     );
-    vi.stubGlobal("fetch", fetchFalso);
+    __test.usarPedido(fetchFalso);
     const r = await __test.rawFetch("https://amzn.to/abc", "follow");
     expect(r.url).toBe("https://www.kabum.com.br/produto/1");
     expect(r.body).toContain("ok");
@@ -106,9 +106,17 @@ describe("trava de rede do worker", () => {
 
   it("a coleta educada e o desencurtador nem tentam abrir endereço interno", async () => {
     const fetchFalso = vi.fn();
-    vi.stubGlobal("fetch", fetchFalso);
+    __test.usarPedido(fetchFalso);
     await expect(politeFetch("http://192.168.0.1/")).rejects.toBeInstanceOf(BlockedUrlError);
     await expect(unshorten("http://127.0.0.1:80/")).rejects.toBeInstanceOf(BlockedUrlError);
     expect(fetchFalso).not.toHaveBeenCalled();
+  });
+
+  it("na hora de ligar, o lookup do pedido barra o IP interno de novo (DNS rebinding)", async () => {
+    // "localhost" resolve sem rede (127.0.0.1 ou ::1): faz o papel do DNS que muda a resposta depois do conferirUrl.
+    for (const all of [false, true]) {
+      const err = await new Promise((r) => lookupPublico("localhost", { all }, (e) => r(e)));
+      expect(err).toBeInstanceOf(BlockedUrlError);
+    }
   });
 });

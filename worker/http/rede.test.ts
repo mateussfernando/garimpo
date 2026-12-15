@@ -1,3 +1,5 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlockedUrlError, conferirUrl, ipInterno, lookupPublico, usarResolver } from "./rede";
 import { __test, politeFetch, unshorten } from "./polite";
@@ -118,5 +120,34 @@ describe("trava de rede do worker", () => {
       const err = await new Promise((r) => lookupPublico("localhost", { all }, (e) => r(e)));
       expect(err).toBeInstanceOf(BlockedUrlError);
     }
+  });
+
+  it("status fora de 200-599 (o 999 do LinkedIn) vira erro do pedido, sem derrubar o worker", async () => {
+    // IP no endereço: o Node não chama o lookup, então o servidor local responde (o conferirUrl fica no rawFetch).
+    const srv = http.createServer((_q, r) => {
+      r.writeHead(999);
+      r.end("x");
+    });
+    await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
+    const { port } = srv.address() as AddressInfo;
+    try {
+      await expect(__test.pedirPadrao(`http://127.0.0.1:${port}/`, { headers: {}, signal: AbortSignal.timeout(5000) })).rejects.toBeInstanceOf(RangeError);
+    } finally {
+      srv.close();
+    }
+  });
+
+  it("lê a página só até o limite e larga o resto (arquivo grande ou compactado para crescer)", async () => {
+    let enviados = 0;
+    const semFim = new ReadableStream<Uint8Array>({
+      pull(c) {
+        enviados += 65_536;
+        c.enqueue(new Uint8Array(65_536).fill(97));
+      },
+    });
+    __test.usarPedido(async () => new Response(semFim, { status: 200 }));
+    const r = await __test.rawFetch("https://www.kabum.com.br/", "follow");
+    expect(r.body.length).toBe(__test.maxBody);
+    expect(enviados).toBeLessThan(__test.maxBody + 4 * 65_536);
   });
 });

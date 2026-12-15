@@ -68,10 +68,13 @@ const PRIME_DAY: Evento[] = [
 
 export const EVENTOS: Evento[] = [...[2025, 2026, 2027, 2028].flatMap(doAno), ...PRIME_DAY].sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fim.localeCompare(b.fim));
 
+// Um formatador só: o histórico chama diaSP para cada preço guardado de cada card da Vitrine.
+const FORMATO_SP = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" });
+
 /** O dia (AAAA-MM-DD) em São Paulo de um instante; um texto AAAA-MM-DD passa como está. */
 export function diaSP(t: number | Date | string): string {
   if (typeof t === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
-  return new Date(t).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  return FORMATO_SP.format(new Date(t));
 }
 
 /** O evento de promoção daquele dia, ou null. Dois ao mesmo tempo (Dia das Crianças e 10.10): vale o que começou antes. */

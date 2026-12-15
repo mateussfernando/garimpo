@@ -1,6 +1,6 @@
 import { eventoDoDia } from "@/config/eventos";
 import { STORES } from "@/config/stores";
-import { MIN_DIAS_D } from "@/lib/historico";
+import { MIN_DIAS_D, median } from "@/lib/historico";
 import { prisma } from "@/lib/db/prisma";
 import { NA_VITRINE, asJson } from "@/lib/db/types";
 import type { ReferenciaModelo } from "@/lib/modelo";
@@ -35,12 +35,6 @@ function jaccard(a: Set<string>, b: Set<string>) {
   return inter / (a.size + b.size - inter);
 }
 
-const median = (v: number[]) => {
-  if (!v.length) return null;
-  const s = [...v].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-};
 
 /** O detalhe de uma oferta para uma conta (com o Alvo, a nota e as marcações dela). */
 export async function getOfferDetail(id: number, userId: number | null, pref: PrecoPref = "cartao"): Promise<OfferDetailDTO | null> {

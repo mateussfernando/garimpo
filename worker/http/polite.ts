@@ -196,16 +196,23 @@ const pedirPadrao: Pedir = (url, { headers, signal }) =>
   new Promise((resolve, reject) => {
     const mod = url.startsWith("https:") ? https : http;
     const req = mod.request(url, { headers: { ...headers, "Accept-Encoding": "gzip, deflate, br" }, signal, lookup: lookupPublico }, (res) => {
-      const cab = new Headers();
-      for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) cab.set(k, Array.isArray(v) ? v.join(", ") : v);
-      const enc = res.headers["content-encoding"];
-      const abrir = enc === "gzip" ? zlib.createGunzip() : enc === "br" ? zlib.createBrotliDecompress() : enc === "deflate" ? zlib.createInflate() : null;
-      // pipeline repassa o erro (pedido cortado, compressão quebrada) para o corpo, em vez de derrubar o worker.
-      const corpo = abrir ? pipeline(res, abrir, () => undefined) : res;
-      const status = res.statusCode ?? 502;
-      const semCorpo = [204, 205, 304].includes(status);
-      if (semCorpo) res.resume();
-      resolve(new Response(semCorpo ? null : (Readable.toWeb(corpo) as unknown as ReadableStream<Uint8Array>), { status, headers: cab }));
+      // Um erro aqui escaparia da Promise e derrubaria o worker. O Response recusa status fora de 200-599 (o 999 do
+      // LinkedIn): vira falha do pedido, como o site fora do ar (auditoria de 15/12).
+      try {
+        const cab = new Headers();
+        for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) cab.set(k, Array.isArray(v) ? v.join(", ") : v);
+        const enc = res.headers["content-encoding"];
+        const abrir = enc === "gzip" ? zlib.createGunzip() : enc === "br" ? zlib.createBrotliDecompress() : enc === "deflate" ? zlib.createInflate() : null;
+        // pipeline repassa o erro (pedido cortado, compressão quebrada) para o corpo, em vez de derrubar o worker.
+        const corpo = abrir ? pipeline(res, abrir, () => undefined) : res;
+        const status = res.statusCode ?? 502;
+        const semCorpo = [204, 205, 304].includes(status);
+        if (semCorpo) res.resume();
+        resolve(new Response(semCorpo ? null : (Readable.toWeb(corpo) as unknown as ReadableStream<Uint8Array>), { status, headers: cab }));
+      } catch (e) {
+        res.destroy();
+        reject(e);
+      }
     });
     req.on("error", reject);
     req.end();
@@ -234,8 +241,18 @@ async function rawFetch(url: string, redirect: "follow" | "manual"): Promise<Fet
     }
     let body = "";
     if (!isRedirect) {
-      const buf = await res.arrayBuffer();
-      body = new TextDecoder("utf-8").decode(buf.byteLength > MAX_BODY ? buf.slice(0, MAX_BODY) : buf);
+      // Só até MAX_BODY, e o resto fica no site: um arquivo grande (ou compactado para crescer) não vai inteiro à memória.
+      const partes: Uint8Array[] = [];
+      let lidos = 0;
+      const leitor = res.body?.getReader();
+      while (leitor && lidos < MAX_BODY) {
+        const { done, value } = await leitor.read();
+        if (done) break;
+        partes.push(value);
+        lidos += value.byteLength;
+      }
+      await leitor?.cancel();
+      body = new TextDecoder("utf-8").decode(Buffer.concat(partes).subarray(0, MAX_BODY));
     } else await res.body?.cancel();
     return { url: current, status: res.status, body, location, retryAfter: res.headers.get("retry-after") };
   }
@@ -385,6 +402,8 @@ export const __test = {
   parseRobots,
   siteOf,
   rawFetch,
+  pedirPadrao,
+  maxBody: MAX_BODY,
   usarPedido: (p: Pedir | null) => {
     pedir = p ?? pedirPadrao;
   },

@@ -44,19 +44,22 @@ export const MIN_DIAS_D = 4;
 export const MIN_DIAS_SELO = 5;
 export const MIN_PERIODO_SELO = 14;
 
-const mediana = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
+/** Mediana em centavos inteiros; null sem valores. A única do app: a nota, o Detalhe, os Alvos e a IA usam esta. */
+export function median(values: number[]): number | null {
+  if (!values.length) return null;
+  const s = [...values].sort((a, b) => a - b);
   const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
+  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+}
 const quartil = (s: number[], q: number) => s[Math.min(s.length - 1, Math.floor(q * s.length))];
 
-/** O menor preço de cada dia (UTC), em ordem de data. */
+/** O menor preço de cada dia (de São Paulo, como o Detalhe e o calendário de promoções), em ordem de data. */
 export function menorPorDia(pontos: PontoPreco[]): PontoPreco[] {
-  const por = new Map<number, PontoPreco>();
+  const por = new Map<string, PontoPreco>();
   for (const p of pontos) {
     if (!(p.cents > 0)) continue;
-    const dia = Math.floor(p.t / DIA_MS);
+    // Em UTC, 21h em São Paulo já é amanhã: duas noites com o app aberto contavam 3 dias (auditoria de 15/12).
+    const dia = diaSP(p.t);
     const cur = por.get(dia);
     if (!cur || p.cents < cur.cents) por.set(dia, { t: p.t, cents: p.cents });
   }
@@ -85,7 +88,7 @@ export function estatisticas(pontos: PontoPreco[], atualCents: number | null, li
   const normais = eventos.filter((x) => !x.ev).map((x) => x.p);
   const soNormais = normais.length >= MIN_DIAS_D;
   const base = soNormais ? semForaDeLugar(normais).map((p) => p.cents) : serie.map((p) => p.cents);
-  const med = mediana(base);
+  const med = median(base)!;
   const valores = serie.map((p) => p.cents);
   const periodo = Math.max(1, Math.round((serie[serie.length - 1].t - serie[0].t) / DIA_MS));
   const acima = base.filter((v) => v > atualCents).length + base.filter((v) => v === atualCents).length / 2;
@@ -106,9 +109,9 @@ export function estatisticas(pontos: PontoPreco[], atualCents: number | null, li
     const antigos = serie.filter((p) => p.t < corte).map((p) => p.cents);
     const recentes = serie.filter((p) => p.t >= corte).map((p) => p.cents);
     if (antigos.length >= 3 && recentes.length >= 1) {
-      const antes = mediana(antigos);
+      const antes = median(antigos)!;
       // O preço subiu 15%+ na semana de antes e o "desconto" só o devolve ao patamar de antes.
-      if (anunciado >= 10 && mediana(recentes) >= antes * 1.15 && atualCents <= antes * 1.05) selo = "black-fraude";
+      if (anunciado >= 10 && median(recentes)! >= antes * 1.15 && atualCents <= antes * 1.05) selo = "black-fraude";
     }
     // O preço "de" nunca apareceu na série: referência inflada.
     // (Compara com a série inteira, não a filtrada: um "de" que já apareceu num dia isolado não é inventado.)

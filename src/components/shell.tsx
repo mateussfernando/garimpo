@@ -226,15 +226,6 @@ export const PERMISSOES_ADMIN: Permissao[] = ["sistema.ver", "fontes.gerenciar",
 // Quem sou e o que posso (src/components/me.ts); reexportado aqui porque as telas já importam daqui.
 export { podeVer, useMe, type Me } from "./me";
 
-export function Metric({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] uppercase tracking-[0.06em] text-label">{label}</span>
-      {children}
-    </div>
-  );
-}
-
 const usd = (v: number) => `US$ ${v.toFixed(v < 1 ? 4 : 2).replace(".", ",")}`;
 const at = (ms: number | null) =>
   ms ? new Date(ms).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "—";

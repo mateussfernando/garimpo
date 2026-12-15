@@ -359,18 +359,6 @@ export function storeQuotes(g: OfferDTO[], pref: PrecoPref = "cartao"): StoreQuo
 }
 
 /**
- * Código do modelo no título (EK241Y, VG279QM5F, 24MS500): letras e números juntos, 5 ou mais caracteres.
- * Medidas e especificações (1080p, 144hz, 900x300mm, 512gb) não contam.
- */
-export function modelCode(title: string): string | null {
-  const tokens = title.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? [];
-  const codes = tokens.filter(
-    (t) => t.length >= 5 && /[a-z]/.test(t) && /\d/.test(t) && !/^\d+(?:[.,]\d+)?(hz|ms|gb|tb|mb|mm|cm|w|p|k|pol|dpi|mah|fps|v|x\d.*)$/.test(t) && !/^\d+x\d+/.test(t),
-  );
-  return codes.sort((a, b) => b.length - a.length)[0] ?? null;
-}
-
-/**
  * Um card por produto. Ofertas do mesmo produto, na mesma loja ou em lojas diferentes (src/lib/same-product.ts),
  * viram uma só: fica a de preço conferido mais baixo, com as fontes que postaram, a data da mais recente e
  * a lista de lojas para comparar.

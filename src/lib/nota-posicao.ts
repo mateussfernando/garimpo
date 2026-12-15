@@ -42,8 +42,3 @@ export async function reguaDePosicao(): Promise<Regua> {
     });
   return carregando;
 }
-
-/** Só para os testes e para a conferência com dados reais. */
-export function esquecerRegua() {
-  guardada = null;
-}

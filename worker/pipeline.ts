@@ -12,7 +12,8 @@ import { DIA, HORA, atras } from "@/lib/tempo";
 import { COMMUNITIES } from "./collect/communities-config";
 import { VITRINES } from "./collect/vitrines-config";
 import { offerFromMessage } from "./ingest/message";
-import { effectiveTargets, matchAlvo, median, targetsFrom, type AlvoLite } from "./match/alvos";
+import { median } from "@/lib/historico";
+import { effectiveTargets, matchAlvo, targetsFrom, type AlvoLite } from "./match/alvos";
 import { categorize } from "./match/category";
 import { isCouponMessage } from "./parse/coupons";
 import { bandOf, extractSpecs, type Band } from "./match/specs";
@@ -129,27 +130,34 @@ export async function ingestRaw(input: RawInput): Promise<number | null> {
   // (Telegram e coleta, ou duas rodadas) nunca vira duas ofertas.
   // Item cru e oferta na mesma transação (15/12): o worker parando entre os dois (o tsx watch reinicia a cada arquivo
   // salvo) deixava o item cru sem oferta, e a leitura seguinte o pulava como já visto. Foram 20 mensagens do Telegram.
-  const nova = await prisma.$transaction(async (tx) => {
-    const inserted = await tx.$queryRaw<{ id: number }[]>`
-      insert into raw_messages (source_id, external_id, text, url, outbound_url, image_url)
-      values (${input.sourceId}, ${input.externalId}, ${input.text}, ${input.url}, ${input.outboundUrl}, ${input.imageUrl})
-      on conflict do nothing
-      returning id`;
-    return inserted.length ? criarOferta(tx, inserted[0].id, input) : null;
-  });
+  // Os Alvos vêm antes: lidos dentro da transação, pediam uma segunda conexão com a primeira presa, e com o pool cheio
+  // (36 canais lendo ao abrir o app) as transações esperavam umas pelas outras até desistir (15/12, tarde). maxWait de
+  // 10 s: numa rajada, a mensagem espera a vez em vez de se perder.
+  const alvos = await alvosDoSistema();
+  const nova = await prisma.$transaction(
+    async (tx) => {
+      const inserted = await tx.$queryRaw<{ id: number }[]>`
+        insert into raw_messages (source_id, external_id, text, url, outbound_url, image_url)
+        values (${input.sourceId}, ${input.externalId}, ${input.text}, ${input.url}, ${input.outboundUrl}, ${input.imageUrl})
+        on conflict do nothing
+        returning id`;
+      return inserted.length ? criarOferta(tx, inserted[0].id, input, alvos) : null;
+    },
+    { maxWait: 10_000 },
+  );
   if (!nova) return null;
   await depoisDeCriar(nova);
   return nova.id;
 }
 
 /** A linha da oferta, dentro da transação do item cru. Cupons, Alvos, nota e avisos vêm depois (depoisDeCriar). */
-async function criarOferta(tx: Prisma.TransactionClient, rawId: number, input0: RawInput) {
+async function criarOferta(tx: Prisma.TransactionClient, rawId: number, input0: RawInput, alvos: Awaited<ReturnType<typeof alvosDoSistema>>) {
   const input = { ...input0, outboundUrl: input0.outboundUrl ? decodeTrackingUrl(input0.outboundUrl) : null };
   // Post com vários produtos: o preço vem do bloco do produto do título; o cupom do post vale para todos.
   const trecho = trechoDaOferta(input.text, input.title);
   const parsed = parseOfferText(trecho ?? input.text);
   if (trecho && !parsed.coupon) parsed.coupon = parseOfferText(input.text).coupon;
-  const { alvo, specs, band } = classify(input.title, await alvosDoSistema());
+  const { alvo, specs, band } = classify(input.title, alvos);
   const store =
     (input.outboundUrl && storeForUrl(input.outboundUrl)) || (input.storeName ? storeByName(input.storeName) : null);
   const buyUrl = input.outboundUrl ? cleanUrl(input.outboundUrl) : input.url;

@@ -4,7 +4,7 @@
 // Como funciona:
 // 1. Lista seus grupos e canais a cada minuto e grava cada um em `sources` (kind "telegram").
 //    Só os de promoção ligam sozinhos; os outros você decide na tela Fontes.
-// 2. De cada canal ligado, lê as mensagens que ainda não leu (na primeira vez, as últimas 30 das últimas 24 h).
+// 2. De cada canal ligado, lê as mensagens que ainda não leu, das últimas 24 h (na primeira vez, só as 30 mais novas).
 // 3. Mensagem nova chega por evento, em segundos. A leitura de 1 em 1 minuto é a rede de segurança:
 //    se um evento se perder, a mensagem entra na próxima passada.
 // 4. Oferta que vem daqui é conferida na loja na hora (via rápida), sem esperar a fila.
@@ -30,6 +30,7 @@ const REFRESH_EVERY = 60 * 1000;
 const FLUSH_EVERY = 10 * 1000;
 const BACKFILL_LIMIT = 30;
 const BACKFILL_HOURS = 24;
+const CATCHUP_LIMIT = 1000;
 
 type Peer = Parameters<TelegramClient["getMessages"]>[0];
 type Chat = {
@@ -160,12 +161,22 @@ export async function startTelegram() {
       .catch((e) => console.error("[telegram] erro na via rápida:", (e as Error).message));
   }
 
-  /** Lê o que ainda não foi lido do chat. Na primeira vez, só as últimas 24 h. */
+  /** Lê o que ainda não foi lido do chat, das últimas 24 h. Na primeira vez, só as 30 mais novas. */
   async function catchUp(chat: Chat) {
     const first = chat.stats.lastId === 0;
-    const msgs = await client.getMessages(chat.peer, { limit: BACKFILL_LIMIT, ...(first ? {} : { minId: chat.stats.lastId }) });
     const cutoff = Date.now() / 1000 - BACKFILL_HOURS * 3600;
-    const list = msgs.filter((m) => m.id > chat.stats.lastId && (!first || m.date >= cutoff)).sort((a, b) => a.id - b.id);
+    let msgs: Api.Message[] = [];
+    if (first) msgs = await client.getMessages(chat.peer, { limit: BACKFILL_LIMIT });
+    else {
+      // Tudo desde a última lida, e não só as 30 mais novas: com o app fechado a noite toda, o resto ficava para trás para
+      // sempre (auditoria de 15/12). Vem da mais nova para a mais antiga, 100 por pedido; para no corte de 24 h.
+      // shortcut: até CATCHUP_LIMIT por canal; um canal que poste mais que isso em 24 h perde as mais antigas.
+      for await (const m of client.iterMessages(chat.peer, { minId: chat.stats.lastId, limit: CATCHUP_LIMIT })) {
+        if (m.date < cutoff) break;
+        msgs.push(m);
+      }
+    }
+    const list = msgs.filter((m) => m.id > chat.stats.lastId && m.date >= cutoff).sort((a, b) => a.id - b.id);
     const before = { ...chat.stats };
     for (const m of list) await handleMessage(chat, { id: m.id, text: textWithLinks(m), date: m.date });
     if (first) {

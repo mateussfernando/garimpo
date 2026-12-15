@@ -9,6 +9,9 @@ describe("money: parseBRL, formatBRL e normalize", () => {
     expect(parseBRL("59")).toBe(5_900);
     expect(parseBRL("12,5")).toBe(1_250);
     expect(parseBRL("199.90")).toBe(19_990);
+    // Como o JavaScript escreve 1299,90 e 51,50 (feeds e JSON-LD): não é ponto de milhar.
+    expect(parseBRL("1299.9")).toBe(129_990);
+    expect(parseBRL("51.5")).toBe(5_150);
     expect(parseBRL(" 1.099,00 ")).toBe(109_900);
   });
 

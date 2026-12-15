@@ -83,6 +83,19 @@ Este diário é a memória do projeto entre sessões. Quem abrir uma sessão nov
 
 ## Registro (mais recente primeiro)
 
+### 15/12/2026, tarde · Segunda auditoria (Ponytail ultra): 7 correções
+
+- **Status 999 derrubava o worker (`worker/http/polite.ts`):** o pedido novo da manhã montava `new Response()` fora da Promise, e o `Response` recusa status fora de 200-599 (o 999 do LinkedIn). Agora vira falha do pedido ("não verificado"). Teste com servidor local.
+- **Corpo só até 3 MB (`polite.ts`):** lê aos poucos e larga o resto; antes lia tudo e só depois cortava (arquivo grande ou compactado para crescer ia inteiro à memória). Teste com corpo sem fim.
+- **Telegram com o app fechado (`worker/ingest/telegram.ts`):** o `catchUp` lia só as 30 mais novas desde a última lida, e o resto ficava para trás para sempre. Agora lê tudo desde a última lida das últimas 24 h (até 1000 por canal, 100 por pedido). Medido no banco: o canal mais movimentado posta até ~480 por dia, então o limite de 30 perdia centenas por noite. A primeira leitura de um canal continua com as 30 mais novas.
+- **Histórico em dia de São Paulo (`src/lib/historico.ts`):** `menorPorDia` agrupava por dia UTC; duas noites com o app aberto (20h e 22h) contavam 3 dias, e o D da nota entrava antes dos 4 dias. Agora usa `diaSP`, como o Detalhe. `diaSP` (src/config/eventos.ts) passou a usar um formatador só.
+- **Preço "1299.9" (`src/lib/money.ts`):** `parseBRL` lia o ponto de uma casa decimal como milhar (R$ 12.999,00). Afetava as fontes configuráveis (feed, JSON-LD). Agora "1299.9" = R$ 1.299,90 e "51.5" = R$ 51,50.
+- **Código morto apagado:** `modelCode` (offers.ts), `Metric` (shell.tsx), `esquecerRegua` (nota-posicao.ts), `analysisQueueStats` e as contas `total`/`done` de `pendingGroups` (analises.ts), `touchesAnyAlvo` (worker/match/alvos.ts).
+- **Uma mediana só:** `median` em `src/lib/historico.ts`, usada pela nota, pelo Detalhe, pelos Alvos e pela IA (antes, três cópias).
+- **Transação da manhã esperando a si mesma (`worker/pipeline.ts`):** no `pnpm dev`, com 36 canais lendo ao abrir, uma mensagem do JP TECH falhou com "Unable to start a transaction in the given time". O `criarOferta` lia os Alvos (`alvosDoSistema`) dentro da transação, pedindo uma segunda conexão com a primeira presa; com o pool de 5, as transações esperavam umas pelas outras. Agora os Alvos são lidos antes, a transação só grava as duas linhas, e `maxWait` é de 10 s. Essa mensagem se perdeu.
+- **Validação:** 332 testes, `tsc` e `eslint` limpos; os testes novos falham no código antigo; um pedido de verdade ao robots.txt da KaBuM pelo leitor novo. No `pnpm dev`: o `catchUp` novo rodou nos 36 canais sem erro, 11 ofertas do Telegram e 6 de comunidade gravadas e conferidas, nenhum item cru sem oferta (inclusive com o worker reiniciado no meio), Vitrine (916 ofertas) e Detalhe respondendo, e a mediana do card igual à do Detalhe.
+- **Pendente:** o caso de muitas horas fechado não foi visto (o worker anterior tinha parado 1 min antes).
+
 ### 15/12/2026 · Auditoria do projeto (Ponytail) e as 5 correções
 
 - **Ofertas perdidas (`worker/pipeline.ts`):** item cru e oferta agora na mesma transação (`ingestRaw` → `criarOferta` dentro, `depoisDeCriar` fora). Antes, o worker parando entre os dois (o `tsx watch` reinicia a cada arquivo salvo) deixava o item cru sem oferta, e a leitura seguinte o pulava: 20 mensagens do Telegram perdidas (27/11 e 12/12). As 20 antigas não foram recuperadas: são de mais de 48 h, fora da Vitrine.

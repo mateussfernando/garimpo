@@ -1,4 +1,5 @@
 import { OTHER_TYPES } from "@/config/alvos";
+import { median } from "@/lib/historico";
 import { normalize } from "@/lib/money";
 
 export type AlvoLite = { id: number; slug: string; name: string; terms: string[]; exclusions: string[] };
@@ -104,18 +105,6 @@ export function matchAlvo<T extends AlvoLite>(title: string, alvos: T[]): T | nu
   if (!winner) return null;
   if (winner.exclusions.some((e) => wordIndex(text, e) >= 0)) return null;
   return winner;
-}
-
-/** Pré-filtro barato: o título toca algum Alvo? */
-export function touchesAnyAlvo(title: string, alvos: AlvoLite[]): boolean {
-  return matchAlvo(title, alvos) !== null;
-}
-
-export function median(values: number[]): number | null {
-  if (!values.length) return null;
-  const s = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(s.length / 2);
-  return s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
 }
 
 /** Preço-alvo = 85% da mediana, teto = 115%, a partir de 5 preços. */

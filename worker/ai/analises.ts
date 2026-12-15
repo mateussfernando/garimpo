@@ -20,7 +20,8 @@ import { notaDePartes, type Partes } from "@/lib/nota-algoritmo";
 import { referenciasDoModelo } from "@/lib/modelo-db";
 import { DIA, HORA, atras } from "@/lib/tempo";
 import { normalize } from "@/lib/money";
-import { median, mercadoDe } from "../match/alvos";
+import { median } from "@/lib/historico";
+import { mercadoDe } from "../match/alvos";
 import { notify } from "../pipeline";
 import { LISTA_AFILIADO } from "../verify/verify";
 import { aiPaused, guardedCall } from "./budget";
@@ -188,7 +189,7 @@ export async function candidates(ids?: number[]): Promise<Candidate[]> {
  * que mudaram por outro motivo. Sem isso, uma análise "evitar" por preço errado derrubava a nota e a oferta ia para o fim
  * da fila, sem nunca ser refeita.
  */
-async function pendingGroups(): Promise<{ list: Candidate[][]; total: number; done: number }> {
+async function pendingGroups(): Promise<{ list: Candidate[][] }> {
   const all = await candidates();
   const known = new Map<number, { hash: string; at: Date }>();
   for (let i = 0; i < all.length; i += 1000) {
@@ -208,7 +209,7 @@ async function pendingGroups(): Promise<{ list: Candidate[][]; total: number; do
     const nb = urgente(b) ? 0 : 1;
     return na - nb || (b[0].nota ?? -1) - (a[0].nota ?? -1) || b[0].createdAt.getTime() - a[0].createdAt.getTime();
   });
-  return { list, total: all.length, done: all.filter((c) => known.get(c.m.id)?.hash === c.hash).length };
+  return { list };
 }
 
 let running = false;
@@ -333,10 +334,4 @@ export async function runAnalises(opts: { maxBatches?: number; manual?: boolean 
   }
   if (lotes) faltam = (await pendingGroups()).list.length;
   return { analisadas, lotes, faltam };
-}
-
-/** Para a aba "Fila da IA": quantas ofertas já têm análise em dia e quantas esperam. */
-export async function analysisQueueStats() {
-  const { list, total, done } = await pendingGroups();
-  return { total, done, waitingGroups: list.length, waitingOffers: list.reduce((n, g) => n + g.length, 0) };
 }

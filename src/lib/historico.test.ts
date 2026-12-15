@@ -10,6 +10,10 @@ describe("menorPorDia e valores fora de lugar", () => {
     const d = menorPorDia([{ t: AGORA, cents: 900 }, { t: AGORA + 1000, cents: 800 }, { t: AGORA - DIA, cents: 1000 }]);
     expect(d.map((p) => p.cents)).toEqual([1000, 800]);
   });
+  it("o dia é o de São Paulo: duas noites com o app aberto (20h e 22h) são 2 dias, não 3 (auditoria de 15/12)", () => {
+    const noites = ["2026-12-07T20:00:00-03:00", "2026-12-07T22:00:00-03:00", "2026-12-08T20:00:00-03:00", "2026-12-08T22:00:00-03:00"];
+    expect(menorPorDia(noites.map((s, i) => ({ t: Date.parse(s), cents: 1000 - i }))).map((p) => p.cents)).toEqual([999, 997]);
+  });
   it("tira o dia a R$ 1.712 num produto de R$ 750", () => {
     const s = serie([74000, 75700, 73990, 171205, 76990, 74500, 75000]);
     expect(semForaDeLugar(menorPorDia(s)).map((p) => p.cents)).not.toContain(171205);
